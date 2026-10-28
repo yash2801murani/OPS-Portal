@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Deployment History | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h3 class="mb-0">Deployment History</h3>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('deployment_history_export_excel', server_id=active_server, component=active_component) }}"
+       class="btn btn-outline-secondary">Export to Excel</a>
+    <a href="{{ url_for('deployment_history_export_pdf', server_id=active_server, component=active_component) }}"
+       class="btn btn-outline-secondary">Export to PDF</a>
+  </div>
+</div>
+
+<form method="GET" action="{{ url_for('deployment_history') }}" class="row g-2 mb-3 align-items-center">
+  <div class="col-auto">
+    <select name="server_id" class="form-select" onchange="this.form.submit()">
+      <option value="">All Servers</option>
+      {% for s in servers %}
+      <option value="{{ s.id }}" {{ 'selected' if active_server|string == s.id|string else '' }}>{{ s.name }} ({{ s.ip_address }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <select name="component" class="form-select" onchange="this.form.submit()">
+      <option value="">All Components</option>
+      {% for c in components %}
+      <option value="{{ c }}" {{ 'selected' if active_component == c else '' }}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% if active_server or active_component %}
+  <div class="col-auto">
+    <a href="{{ url_for('deployment_history') }}" class="btn btn-outline-secondary">Clear filters</a>
+  </div>
+  {% endif %}
+</form>
+
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Component</th>
+          <th>Server</th>
+          <th>Deployment Date</th>
+          <th>Branch</th>
+          <th>Version</th>
+          <th>Last Commit By</th>
+          <th>Notes</th>
+          <th>Added By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in history %}
+        <tr>
+          <td><span class="badge bg-primary component-badge">{{ d.component }}</span></td>
+          <td>{{ d.server.name if d.server else '-' }}</td>
+          <td>{{ d.deployment_date.strftime('%d %b %Y, %H:%M') }}</td>
+          <td>{{ d.branch_name or '-' }}</td>
+          <td>{{ d.version or '-' }}</td>
+          <td>{{ d.last_commit_username or '-' }}</td>
+          <td class="small text-muted" style="max-width: 260px; white-space: pre-line;">{{ d.notes or '-' }}</td>
+          <td>{{ d.created_by or '-' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted">No deployment history matches these filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

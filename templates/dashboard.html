@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<h3 class="mb-4">Dashboard</h3>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Total Servers</div>
+      <div class="stat-number">{{ server_count }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Total Deployments</div>
+      <div class="stat-number">{{ deployment_count }}</div>
+    </div>
+  </div>
+  {% for component, count in component_counts.items() %}
+  <div class="col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">{{ component }} Deployments</div>
+      <div class="stat-number">{{ count }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card p-3">
+  <h5 class="mb-3">Server Live Deployment Status</h5>
+  {% include "_server_status_table.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,3 @@
+cd C:\Users\YASHM\Desktop\Deploymemnt
+venv\Scripts\activate
+python app.py

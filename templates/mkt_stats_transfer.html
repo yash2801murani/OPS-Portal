@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Market Stats Data | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-1 flex-wrap gap-2">
+  <div>
+    <h3 class="mb-1">Market Stats Data</h3>
+    <p class="text-muted mb-0">
+      Checks whether each exchange's folder exists under
+      <code>{{ base_path }}/&lt;date&gt;/&lt;exchange&gt;/</code> on the NAS, day by day.
+    </p>
+  </div>
+  <form method="POST" action="{{ url_for('mkt_stats_transfer_check_now') }}">
+    <input type="hidden" name="offset" value="{{ offset }}">
+    <button type="submit" class="btn btn-brand btn-sm">Check Now</button>
+  </form>
+</div>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+  <div class="d-flex gap-3 flex-wrap small text-muted">
+    <span><span class="log-dot log-ok"></span> Present</span>
+    <span><span class="log-dot log-missing"></span> Missing</span>
+    <span><span class="log-dot log-weekend"></span> Weekend</span>
+    <span><span class="log-dot log-holiday"></span> Exchange holiday</span>
+    <span><span class="log-dot log-running"></span> Today (still running)</span>
+    <span><span class="log-dot log-unknown"></span> Not checked yet</span>
+  </div>
+  <div class="btn-group btn-group-sm">
+    <a class="btn btn-outline-secondary" href="{{ url_for('mkt_stats_transfer', offset=offset + 30) }}">&laquo; Older 30 days</a>
+    {% if offset > 0 %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('mkt_stats_transfer', offset=[offset - 30, 0] | max) }}">Newer 30 days &raquo;</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 log-transfer-table">
+      <thead>
+        <tr>
+          <th class="text-nowrap">Exchange</th>
+          {% for d in calendar_dates %}
+          <th class="text-center text-nowrap {{ 'table-active' if d == today }}">
+            {{ d.strftime('%d %b') }}<br><span class="text-muted" style="font-weight:400;">{{ d.strftime('%a') }}</span>
+          </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for exchange in exchanges_data %}
+        <tr>
+          <td class="fw-semibold text-nowrap">{{ exchange.name }}</td>
+          {% for day in exchange.days %}
+          <td class="text-center">
+            <span class="log-dot log-{{ day.status }}"
+                  {% if day.status == 'weekend' %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - Weekend"
+                  {% elif day.status == 'holiday' %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - Holiday ({{ day.holiday_label }})"
+                  {% elif day.row and day.row.present %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - Present: {{ day.row.segments or '(empty folder)' }}"
+                  {% elif day.status == 'running' %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - Today, still running - expected by tonight"
+                  {% elif day.row %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - Missing"
+                  {% elif day.status == 'future' %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - Upcoming"
+                  {% else %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - Not checked yet"
+                  {% endif %}
+            ></span>
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Arya Fin Group | Deployment Console</title>
+<style>
+  :root {
+    --teal: #14b8a6;
+    --teal-dark: #0d9488;
+    --navy: #0f2557;
+    --navy-light: #1e3a6e;
+    --bg: #f7f9fc;
+    --card: #ffffff;
+    --border: #e3e8f2;
+    --text: #16233f;
+    --text-dim: #7484a3;
+    --green: #16a34a;
+    --red: #dc2626;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    font-family: 'Segoe UI', -apple-system, Arial, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    min-height: 100vh;
+  }
+
+  /* ---------- Intro splash ---------- */
+  #splash {
+    position: fixed;
+    inset: 0;
+    background: #ffffff;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.6s ease, visibility 0.6s ease;
+  }
+  #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  #splash img {
+    width: 130px;
+    opacity: 0;
+    transform: scale(0.6);
+    animation: logoZoomIn 0.9s cubic-bezier(.2,.9,.25,1) forwards;
+    filter: drop-shadow(0 8px 24px rgba(20,184,166,0.25));
+  }
+  @keyframes logoZoomIn {
+    0% { opacity: 0; transform: scale(0.4); }
+    60% { opacity: 1; transform: scale(1.08); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  #splash .brand {
+    margin-top: 22px;
+    font-size: 15px;
+    letter-spacing: 3px;
+    color: var(--navy);
+    font-weight: 700;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards;
+    animation-delay: 0.5s;
+  }
+  #splash .tagline {
+    margin-top: 10px;
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: 0.5px;
+    overflow: hidden;
+    white-space: nowrap;
+    border-right: 3px solid var(--teal);
+    width: 0;
+    animation: typeReveal 1s steps(18, end) forwards, blinkCursor 0.7s step-end infinite;
+    animation-delay: 0.9s, 0.9s;
+  }
+  @keyframes typeReveal { to { width: 17ch; } }
+  @keyframes blinkCursor { 50% { border-color: transparent; } }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  #splash .spark-line {
+    position: absolute;
+    bottom: 18%;
+    width: 60%;
+    max-width: 480px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards;
+    animation-delay: 1.4s;
+  }
+
+  /* ---------- Ticker tape ---------- */
+  .ticker-wrap {
+    background: var(--navy);
+    overflow: hidden;
+    white-space: nowrap;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .ticker {
+    display: inline-block;
+    padding-left: 100%;
+    animation: tickerScroll 32s linear infinite;
+    font-family: 'Cascadia Code', 'Courier New', monospace;
+    font-size: 12.5px;
+    color: #cfe0ff;
+  }
+  .ticker span { margin: 0 26px; }
+  .ticker .up { color: #4ade80; }
+  .ticker .down { color: #f87171; }
+  @keyframes tickerScroll {
+    0% { transform: translate(0, 0); }
+    100% { transform: translate(-100%, 0); }
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 32px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgba(16,35,80,0.04);
+  }
+  header img { height: 38px; }
+  header .title { font-size: 11px; color: var(--text-dim); letter-spacing: 2px; text-transform: uppercase; font-weight: 700; }
+  header .title strong { display: block; font-size: 19px; color: var(--navy); letter-spacing: 0.3px; margin-top: 2px; font-weight: 800; }
+  header .credit { display: block; font-size: 10px; color: #a8b4cc; margin-top: 2px; letter-spacing: 0.3px; }
+
+  .user-menu { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .user-menu span { font-size: 12px; color: var(--text-dim); }
+  .user-menu a { font-size: 12px; color: var(--teal-dark); text-decoration: none; font-weight: 700; }
+  .user-menu a:hover { text-decoration: underline; }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+    padding: 7px 16px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: #f5f8fc;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #b7c2d8; transition: all 0.3s; }
+  .dot.live { background: var(--green); box-shadow: 0 0 8px rgba(22,163,74,0.5); animation: pulse 1.4s infinite; }
+  .dot.err { background: var(--red); box-shadow: 0 0 8px rgba(220,38,38,0.5); }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  /* ---------- Main ---------- */
+  main {
+    position: relative;
+    max-width: 1000px;
+    margin: 36px auto;
+    padding: 0 24px 60px;
+  }
+
+  .chart-bg {
+    position: absolute;
+    top: -20px;
+    left: 0;
+    right: 0;
+    height: 140px;
+    opacity: 0.5;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .chart-bg path {
+    stroke-dasharray: 1400;
+    stroke-dashoffset: 1400;
+    animation: drawLine 2.4s ease-out forwards;
+    animation-delay: 1.7s;
+  }
+  @keyframes drawLine { to { stroke-dashoffset: 0; } }
+
+  .card {
+    position: relative;
+    z-index: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    box-shadow: 0 8px 30px rgba(16,35,80,0.06);
+  }
+
+  .warn {
+    background: #fff8e6;
+    border: 1px solid #f5deac;
+    color: #8a6416;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    margin-bottom: 22px;
+    line-height: 1.5;
+  }
+
+  .row { display: flex; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+  .field { flex: 1; min-width: 200px; }
+
+  label {
+    display: block;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+  }
+
+  input[type=text], input[type=password], select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fbfcfe;
+    color: var(--text);
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  }
+  input[type=text]:focus, input[type=password]:focus, select:focus {
+    outline: none;
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.15);
+    background: white;
+  }
+  input::placeholder { color: #a8b4cc; }
+
+  button {
+    background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+    color: white;
+    border: none;
+    padding: 11px 22px;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    font-weight: 700;
+    margin-right: 10px;
+    margin-top: 4px;
+    transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+    box-shadow: 0 4px 14px rgba(20, 184, 166, 0.28);
+  }
+  button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); box-shadow: 0 6px 18px rgba(20, 184, 166, 0.36); }
+  button:active:not(:disabled) { transform: translateY(0px); }
+  button:disabled { background: #c7cfdf; box-shadow: none; cursor: not-allowed; }
+
+  button.secondary {
+    background: #f0f3f9;
+    color: var(--navy);
+    border: 1px solid var(--border);
+    box-shadow: none;
+  }
+  button.secondary:hover:not(:disabled) { background: #e6ecf6; filter: none; box-shadow: none; }
+
+  .elapsed {
+    font-family: 'Cascadia Code', 'Courier New', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-left: 4px;
+  }
+
+  .term-layout {
+    display: flex;
+    gap: 16px;
+    margin-top: 20px;
+  }
+
+  .progress-track {
+    width: 190px;
+    flex-shrink: 0;
+    background: #fafbfd;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 12px;
+  }
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12px;
+    color: var(--text-dim);
+    padding: 7px 0;
+    transition: color 0.3s;
+  }
+  .dot-step {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #d7deec; flex-shrink: 0;
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+  .step.active { color: var(--navy); font-weight: 700; }
+  .step.active .dot-step { background: var(--teal); box-shadow: 0 0 6px rgba(20,184,166,0.5); animation: pulse 1.2s infinite; }
+  .step.done { color: var(--green); }
+  .step.done .dot-step { background: var(--green); box-shadow: none; animation: none; }
+  .step.failed { color: var(--red); }
+  .step.failed .dot-step { background: var(--red); box-shadow: 0 0 6px rgba(220,38,38,0.5); }
+
+  .term-wrap { position: relative; flex: 1; min-width: 0; }
+
+  #terminal {
+    background: #0c1424;
+    border: 1px solid #1f2c47;
+    color: #8ff5d3;
+    font-family: 'Cascadia Code', 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    padding: 18px;
+    border-radius: 10px;
+    height: 420px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    box-shadow: inset 0 2px 14px rgba(0,0,0,0.35);
+    transition: box-shadow 0.4s, border-color 0.4s;
+  }
+  #terminal.flash-ok { border-color: var(--green); box-shadow: inset 0 2px 14px rgba(0,0,0,0.35), 0 0 22px rgba(22,163,74,0.45); }
+  #terminal.flash-err { border-color: var(--red); box-shadow: inset 0 2px 14px rgba(0,0,0,0.35), 0 0 22px rgba(220,38,38,0.45); }
+  #terminal:empty::before {
+    content: "Terminal output will appear here once you connect...";
+    color: #4a5c80;
+    font-style: italic;
+  }
+
+  .log-error { color: #ff8080; font-weight: 700; }
+  .log-warn { color: #fbbf6b; font-weight: 600; }
+  .log-ok { color: #6ee7b7; font-weight: 700; }
+  .log-step { color: #7dd3fc; }
+  .log-ts { color: #4a5c80; }
+
+  #jumpBtn {
+    display: none;
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--navy);
+    color: white;
+    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    box-shadow: 0 4px 12px rgba(15,37,87,0.4);
+    margin: 0;
+  }
+  #jumpBtn:hover { background: var(--navy-light); transform: translateX(-50%) translateY(-1px); }
+
+  #terminal-input {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--teal);
+    border-radius: 8px;
+    font-family: 'Cascadia Code', 'Courier New', monospace;
+    font-size: 13px;
+    background: #f0fdfa;
+    color: var(--text);
+    box-sizing: border-box;
+    display: none;
+  }
+
+  .hint { font-size: 11px; color: var(--text-dim); margin-top: 5px; }
+  .status { font-size: 12px; margin-top: 6px; }
+  .status.ok { color: var(--green); }
+  .status.err { color: var(--red); }
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <img src="/static/arya_logo.png" alt="Arya Fin Group">
+  <div class="brand">ARYA FIN GROUP</div>
+  <div class="tagline">SERVER DEPLOYMENT</div>
+  <svg class="spark-line" viewBox="0 0 300 40" fill="none">
+    <polyline points="0,30 30,25 60,28 90,15 120,20 150,8 180,14 210,5 240,10 270,3 300,7"
+      stroke="#14b8a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</div>
+
+<div class="ticker-wrap">
+  <div class="ticker">
+    <span>JEET-DEV <span class="up">&#9650; ONLINE</span></span>
+    <span>SIM <span class="up">&#9650; ONLINE</span></span>
+    <span>SENSEX-3 <span class="up">&#9650; ONLINE</span></span>
+    <span>MCX-1 <span class="up">&#9650; ONLINE</span></span>
+    <span>MCX-2 <span class="up">&#9650; ONLINE</span></span>
+    <span>IFSC-1 <span class="down">&#9660; VERIFY</span></span>
+    <span>TEST SERVER <span class="down">&#9660; VERIFY</span></span>
+    <span>LATENCY <span class="up">0.14ms</span></span>
+    <span>JEET-DEV <span class="up">&#9650; ONLINE</span></span>
+    <span>SIM <span class="up">&#9650; ONLINE</span></span>
+    <span>SENSEX-3 <span class="up">&#9650; ONLINE</span></span>
+    <span>MCX-1 <span class="up">&#9650; ONLINE</span></span>
+    <span>MCX-2 <span class="up">&#9650; ONLINE</span></span>
+  </div>
+</div>
+
+<header>
+  <img src="/static/arya_logo.png" alt="Arya Fin Group">
+  <div class="title">Arya Fin Group<strong>Servers Deployment</strong><span class="credit">Built by Yash Murani</span></div>
+  <div class="user-menu">
+    <span>Logged in as <strong>{{ username }}</strong></span>
+    {% if is_admin %}<a href="/admin">Admin</a>{% endif %}
+    <a href="/logout">Log out</a>
+  </div>
+  <div class="status-pill"><span class="dot" id="statusDot"></span><span id="statusText">Idle</span></div>
+</header>
+
+<main>
+  <svg class="chart-bg" viewBox="0 0 1000 140" preserveAspectRatio="none">
+    <path d="M0,100 L60,90 L120,105 L180,60 L240,80 L300,40 L360,65 L420,25 L480,50 L540,15 L600,45 L660,20 L720,55 L780,10 L840,35 L900,5 L1000,20"
+      stroke="#14b8a6" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+
+  <div class="card">
+    <div class="warn">
+      This connects directly to whatever server/command you select below, over SSH, and streams a live terminal.
+      Only point this at servers and commands you intend to run right now &mdash; there's no confirmation step here beyond your own review.
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label>Server</label>
+        <select id="hostSelect" onchange="onServerChange()">
+          <option value="172.16.4.10">jeet-dev (172.16.4.10)</option>
+          <option value="172.16.4.18">SIM server (172.16.4.18)</option>
+          <option value="172.16.250.116">Sensex-1 (172.16.250.116)</option>
+          <option value="172.16.250.112">Sensex-2 (172.16.250.112)</option>
+          <option value="172.16.250.113">Sensex-3 (172.16.250.113)</option>
+          <option value="172.16.5.47">Sensex-4 (172.16.5.47)</option>
+          <option value="172.16.5.115">IFSC-1 (172.16.5.115)</option>
+          <option value="172.16.250.117">IFSC-2 (172.16.250.117)</option>
+          <option value="172.16.250.114">IFSC-3 (172.16.250.114)</option>
+          <option value="172.16.6.26">MCX-1 (172.16.6.26) - CONFLICTS with new table, verify</option>
+          <option value="172.16.6.27">MCX-2 (172.16.6.27) - CONFLICTS with new table, verify</option>
+          <option value="172.16.5.49">Test server (172.16.5.49) - inferred, verify</option>
+          <option value="__custom__">Custom IP...</option>
+        </select>
+        <input type="text" id="hostCustom" placeholder="Enter custom IP/hostname" style="display:none; margin-top:8px;">
+      </div>
+      <div class="field">
+        <label>Username</label>
+        <input type="text" id="username" value="tradesupport">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="SSH password">
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label>Branch name (optional)</label>
+        <select id="branchSelect" style="display:none;"></select>
+        <input type="text" id="branchCustom" placeholder="leave blank to skip checkout">
+        <div id="branchStatus" class="status"></div>
+        <div class="hint">Sent as the script's first answer, if given.</div>
+      </div>
+      <div class="field" style="flex: 2;">
+        <label>Deployment script</label>
+        <select id="commandSelect" style="display:none;"></select>
+        <input type="text" id="commandCustom" placeholder="/home/tradesupport/scripts/devops/...">
+        <div id="listStatus" class="status"></div>
+      </div>
+    </div>
+
+    <button class="secondary" onclick="loadBranches()">List Branches</button>
+    <button class="secondary" onclick="loadScripts()">List Scripts on Server</button>
+    <button id="runBtn" onclick="startRun()">Connect &amp; Run</button>
+    <span id="elapsed" class="elapsed"></span>
+
+    <div class="term-layout">
+      <div class="progress-track" id="progressTrack">
+        <div class="step" data-key="changes"><span class="dot-step"></span>Check local changes</div>
+        <div class="step" data-key="backup"><span class="dot-step"></span>Backup Bin / build</div>
+        <div class="step" data-key="pull"><span class="dot-step"></span>Fetch &amp; pull code</div>
+        <div class="step" data-key="build"><span class="dot-step"></span>Build</div>
+        <div class="step" data-key="rpath"><span class="dot-step"></span>Fix rpath</div>
+        <div class="step" data-key="stop"><span class="dot-step"></span>Stop old session</div>
+        <div class="step" data-key="start"><span class="dot-step"></span>Start new session</div>
+        <div class="step" data-key="done"><span class="dot-step"></span>Complete</div>
+      </div>
+      <div class="term-wrap">
+        <div id="terminal"></div>
+        <button id="jumpBtn" onclick="jumpToLatest()">&#8595; New output</button>
+      </div>
+    </div>
+
+    <input type="text" id="terminal-input" placeholder="Type a response and press Enter (e.g. build option, y/N)...">
+  </div>
+</main>
+
+<script>
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('splash').classList.add('hide');
+  }, 2300);
+});
+
+let ws = null;
+let elapsedTimer = null;
+let elapsedStart = null;
+let userScrolledUp = false;
+let rawBuffer = '';
+
+const MILESTONES = [
+  { key: 'changes', re: /Checking for uncommitted local changes/i },
+  { key: 'backup',  re: /Backing up Bin and build directories/i },
+  { key: 'pull',    re: /Pulling latest code/i },
+  { key: 'build',   re: /Build completed\./i },
+  { key: 'rpath',   re: /fix_rpath\.sh exited successfully/i },
+  { key: 'stop',    re: /(Running (yash_)?eod\.sh|Sending SIGTERM|killing it directly)/i },
+  { key: 'start',   re: /(Running (yash_)?bod\.sh|vittaQuant started|confirmed running)/i },
+  { key: 'done',    re: /Deployment completed successfully/i },
+];
+
+function escapeHtml(str) {
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function colorizeLine(line) {
+  let cls = null;
+  if (/error/i.test(line)) cls = 'log-error';
+  else if (/warning/i.test(line)) cls = 'log-warn';
+  else if (/(completed successfully|passed|confirmed running|Timestamp check passed)/i.test(line)) cls = 'log-ok';
+  else if (/^\[?\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}\]?/.test(line)) cls = 'log-step';
+
+  let escaped = escapeHtml(line);
+  escaped = escaped.replace(/^(\[\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}\])/, '<span class="log-ts">$1</span>');
+
+  if (cls) return '<span class="' + cls + '">' + escaped + '</span>';
+  return escaped;
+}
+
+function updateMilestones(fullTextSoFar) {
+  MILESTONES.forEach(m => {
+    const el = document.querySelector('.step[data-key="' + m.key + '"]');
+    if (!el) return;
+    if (m.re.test(fullTextSoFar) && !el.classList.contains('done')) {
+      document.querySelectorAll('.step.active').forEach(s => { if (s !== el) s.classList.remove('active'); });
+      el.classList.remove('active');
+      el.classList.add('done');
+      const next = el.nextElementSibling;
+      if (next && next.classList.contains('step') && !next.classList.contains('done')) {
+        next.classList.add('active');
+      }
+    }
+  });
+}
+
+function markFailed() {
+  const active = document.querySelector('.step.active');
+  if (active) { active.classList.remove('active'); active.classList.add('failed'); }
+}
+
+function resetProgress() {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active', 'done', 'failed'));
+  const first = document.querySelector('.step[data-key="changes"]');
+  if (first) first.classList.add('active');
+}
+
+function startElapsedTimer() {
+  elapsedStart = Date.now();
+  const el = document.getElementById('elapsed');
+  elapsedTimer = setInterval(() => {
+    const secs = Math.floor((Date.now() - elapsedStart) / 1000);
+    el.textContent = 'Running for ' + secs + 's...';
+  }, 1000);
+}
+function stopElapsedTimer(finalLabel) {
+  if (elapsedTimer) clearInterval(elapsedTimer);
+  const el = document.getElementById('elapsed');
+  if (elapsedStart) {
+    const secs = Math.floor((Date.now() - elapsedStart) / 1000);
+    el.textContent = (finalLabel || 'Finished') + ' in ' + secs + 's';
+  }
+}
+
+function setStatus(text, cls) {
+  const dot = document.getElementById('statusDot');
+  const label = document.getElementById('statusText');
+  dot.className = 'dot' + (cls ? ' ' + cls : '');
+  label.textContent = text;
+}
+
+function onServerChange() {
+  const sel = document.getElementById('hostSelect');
+  const custom = document.getElementById('hostCustom');
+  custom.style.display = (sel.value === '__custom__') ? 'block' : 'none';
+}
+
+function getHost() {
+  const sel = document.getElementById('hostSelect');
+  if (sel.value === '__custom__') {
+    return document.getElementById('hostCustom').value.trim();
+  }
+  return sel.value;
+}
+
+function getCommand() {
+  const dropdown = document.getElementById('commandSelect');
+  if (dropdown.style.display !== 'none' && dropdown.value) {
+    return dropdown.value;
+  }
+  return document.getElementById('commandCustom').value.trim();
+}
+
+function getBranch() {
+  const dropdown = document.getElementById('branchSelect');
+  if (dropdown.style.display !== 'none' && dropdown.value) {
+    return dropdown.value;
+  }
+  return document.getElementById('branchCustom').value.trim();
+}
+
+function isNearBottom(term) {
+  return term.scrollHeight - term.scrollTop - term.clientHeight < 40;
+}
+
+function jumpToLatest() {
+  const term = document.getElementById('terminal');
+  term.scrollTop = term.scrollHeight;
+  userScrolledUp = false;
+  document.getElementById('jumpBtn').style.display = 'none';
+}
+
+function appendTerm(text) {
+  const term = document.getElementById('terminal');
+  rawBuffer += text;
+
+  const wasNearBottom = isNearBottom(term);
+
+  const lines = text.split(/(\r\n|\n)/);
+  let html = '';
+  lines.forEach(part => {
+    if (part === '\n' || part === '\r\n') { html += '\n'; }
+    else if (part.length) { html += colorizeLine(part); }
+  });
+  term.innerHTML += html;
+
+  updateMilestones(rawBuffer);
+
+  if (/deployment completed successfully/i.test(text)) {
+    term.classList.add('flash-ok');
+    stopElapsedTimer('Completed');
+  } else if (/\bERROR\b/.test(text)) {
+    term.classList.add('flash-err');
+    markFailed();
+    stopElapsedTimer('Stopped');
+  }
+
+  if (wasNearBottom && !userScrolledUp) {
+    term.scrollTop = term.scrollHeight;
+    document.getElementById('jumpBtn').style.display = 'none';
+  } else {
+    document.getElementById('jumpBtn').style.display = 'block';
+  }
+}
+
+document.getElementById('terminal').addEventListener('scroll', function() {
+  userScrolledUp = !isNearBottom(this);
+  if (!userScrolledUp) document.getElementById('jumpBtn').style.display = 'none';
+});
+
+function loadBranches() {
+  const host = getHost();
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const statusEl = document.getElementById('branchStatus');
+
+  if (!host || !username) {
+    statusEl.textContent = 'Enter server and username first.';
+    statusEl.className = 'status err';
+    return;
+  }
+
+  statusEl.textContent = 'Loading branches from ' + host + '...';
+  statusEl.className = 'status';
+
+  fetch('/list_branches', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ host, username, password })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (!data.success) {
+      statusEl.textContent = 'Could not list branches: ' + data.error;
+      statusEl.className = 'status err';
+      document.getElementById('branchSelect').style.display = 'none';
+      document.getElementById('branchCustom').style.display = 'block';
+      return;
+    }
+    const dropdown = document.getElementById('branchSelect');
+    dropdown.innerHTML = '';
+    data.branches.forEach(name => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = (name === data.current) ? name + '  (current)' : name;
+      if (name === data.current) opt.selected = true;
+      dropdown.appendChild(opt);
+    });
+    dropdown.style.display = 'block';
+    document.getElementById('branchCustom').style.display = 'none';
+    statusEl.textContent = 'Found ' + data.branches.length + ' branch(es) in ' + data.dir + '. Current: ' + data.current;
+    statusEl.className = 'status ok';
+  })
+  .catch(err => {
+    statusEl.textContent = 'Request failed: ' + err;
+    statusEl.className = 'status err';
+  });
+}
+
+function loadScripts() {
+  const host = getHost();
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const statusEl = document.getElementById('listStatus');
+
+  if (!host || !username) {
+    statusEl.textContent = 'Enter server and username first.';
+    statusEl.className = 'status err';
+    return;
+  }
+
+  statusEl.textContent = 'Loading scripts from ' + host + '...';
+  statusEl.className = 'status';
+
+  fetch('/list_scripts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ host, username, password })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (!data.success) {
+      statusEl.textContent = 'Could not list scripts: ' + data.error;
+      statusEl.className = 'status err';
+      document.getElementById('commandSelect').style.display = 'none';
+      document.getElementById('commandCustom').style.display = 'block';
+      return;
+    }
+    if (data.scripts.length === 0) {
+      statusEl.textContent = 'Connected, but no .sh files found in ' + data.dir;
+      statusEl.className = 'status err';
+      document.getElementById('commandSelect').style.display = 'none';
+      document.getElementById('commandCustom').style.display = 'block';
+      return;
+    }
+    const dropdown = document.getElementById('commandSelect');
+    dropdown.innerHTML = '';
+    data.scripts.forEach(path => {
+      const opt = document.createElement('option');
+      opt.value = path;
+      opt.textContent = path.split('/').pop();
+      dropdown.appendChild(opt);
+    });
+    dropdown.style.display = 'block';
+    document.getElementById('commandCustom').style.display = 'none';
+    statusEl.textContent = 'Found ' + data.scripts.length + ' script(s) in ' + data.dir;
+    statusEl.className = 'status ok';
+  })
+  .catch(err => {
+    statusEl.textContent = 'Request failed: ' + err;
+    statusEl.className = 'status err';
+  });
+}
+
+function startRun() {
+  const host = getHost();
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const branch = getBranch();
+  const command = getCommand();
+
+  if (!host || !username || !command) {
+    alert('Host, username, and a deployment script/command are required.');
+    return;
+  }
+
+  document.getElementById('terminal').textContent = '';
+  document.getElementById('terminal').className = '';
+  document.getElementById('runBtn').disabled = true;
+  document.getElementById('jumpBtn').style.display = 'none';
+  userScrolledUp = false;
+  rawBuffer = '';
+  resetProgress();
+  startElapsedTimer();
+  setStatus('Connecting to ' + host + '...', '');
+
+  const proto = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+  ws = new WebSocket(proto + window.location.host + '/ssh');
+
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ host, username, password, branch, command }));
+    document.getElementById('terminal-input').style.display = 'block';
+    document.getElementById('terminal-input').focus();
+    setStatus('Connected - live', 'live');
+  };
+
+  ws.onmessage = (event) => {
+    appendTerm(event.data);
+  };
+
+  ws.onclose = () => {
+    appendTerm('\r\n\r\n[connection closed]\r\n');
+    document.getElementById('runBtn').disabled = false;
+    document.getElementById('terminal-input').style.display = 'none';
+    setStatus('Idle', '');
+  };
+
+  ws.onerror = () => {
+    appendTerm('\r\n[WebSocket error - see browser console]\r\n');
+    setStatus('Connection error', 'err');
+  };
+}
+
+document.getElementById('terminal-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && ws && ws.readyState === WebSocket.OPEN) {
+    const val = e.target.value;
+    ws.send(val + '\n');
+    appendTerm(val + '\r\n');
+    e.target.value = '';
+  }
+});
+</script>
+</body>
+</html>

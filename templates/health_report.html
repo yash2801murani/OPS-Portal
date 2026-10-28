@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% block title %}Server Health Report | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<h3 class="mb-1">Server Health Report</h3>
+<p class="text-muted mb-4">
+  Pulls metrics for any server monitored in Zabbix over a chosen time range, with an explanation,
+  current/min/max/avg, spike detection, and a trend graph for each one.
+</p>
+
+<div class="card p-3 mb-4">
+  <form method="POST" action="{{ url_for('health_report') }}" class="row g-3 align-items-end" id="healthReportForm">
+    <div class="col-md-3">
+      <label class="form-label">Zabbix Username</label>
+      <input type="text" name="zabbix_username" class="form-control" value="{{ zabbix_username }}" required autocomplete="off">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Zabbix Password</label>
+      <input type="password" name="zabbix_password" class="form-control" required autocomplete="new-password">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Target Server IP</label>
+      <input type="text" name="target_ip" class="form-control" value="{{ target_ip }}" placeholder="e.g. 172.16.4.15" required>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Time Range</label>
+      <select name="range_preset" id="rangePreset" class="form-select">
+        {% for value, label in range_presets %}
+        <option value="{{ value }}" {{ 'selected' if value == range_preset }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3" id="customFromWrap" style="display:none;">
+      <label class="form-label">From</label>
+      <input type="datetime-local" name="custom_from" class="form-control" value="{{ custom_from }}">
+    </div>
+    <div class="col-md-3" id="customToWrap" style="display:none;">
+      <label class="form-label">To</label>
+      <input type="datetime-local" name="custom_to" class="form-control" value="{{ custom_to }}">
+    </div>
+    <div class="col-md-3 d-flex gap-2 ms-auto">
+      <button type="submit" name="action" value="view" class="btn btn-brand flex-fill">Generate Report</button>
+      <button type="submit" name="action" value="pdf" class="btn btn-outline-secondary flex-fill">PDF</button>
+    </div>
+  </form>
+  <p class="text-muted small mb-0 mt-2">
+    Credentials are used once for this request only - they are never stored.
+  </p>
+</div>
+
+{% if report %}
+<div class="card p-3 mb-3">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h5 class="mb-0">{{ report.host.name }}</h5>
+      <span class="text-muted small">{{ report.ip }}</span>
+    </div>
+    <span class="text-muted small">
+      Window: {{ (report.window_start | int) | zabbix_dt }} &rarr; {{ (report.window_end | int) | zabbix_dt }}
+      ({{ report.window_hours | zabbix_window }}) &middot; {{ report.metrics | length }} metric(s)
+      &middot; <span class="chart-highlight-swatch"></span> shaded band = 9:10-9:30 AM market-open window (IST)
+    </span>
+  </div>
+</div>
+
+<div class="row g-3">
+  {% for m in report.metrics %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card p-3 h-100 {{ 'border-loss' if m.spike }}">
+      <div class="d-flex justify-content-between align-items-start mb-1">
+        <h6 class="mb-0">{{ m.label }}</h6>
+        {% if m.spike %}<span class="badge bg-danger">Spike</span>{% endif %}
+      </div>
+      {% if m.name != m.label %}<div class="text-muted small mb-2">{{ m.name }}</div>{% endif %}
+      <p class="text-muted small mb-3">{{ m.explanation }}</p>
+
+      <div class="row g-2 text-center mb-2">
+        <div class="col-3">
+          <div class="text-muted small">Current</div>
+          <div class="fw-bold text-nowrap">{{ m.current | zabbix_val(m.units) }}</div>
+        </div>
+        <div class="col-3">
+          <div class="text-muted small">Min</div>
+          <div class="text-nowrap">{{ m.min | zabbix_val(m.units) }}</div>
+        </div>
+        <div class="col-3">
+          <div class="text-muted small">Max</div>
+          <div class="text-nowrap">{{ m.max | zabbix_val(m.units) }}</div>
+        </div>
+        <div class="col-3">
+          <div class="text-muted small">Avg</div>
+          <div class="text-nowrap">{{ m.avg | zabbix_val(m.units) }}</div>
+        </div>
+      </div>
+
+      {% if m.spike %}
+      <div class="small text-loss fw-semibold mb-2">
+        Spike at {{ (m.spike.clock | int) | zabbix_dt }}: {{ m.spike.value | zabbix_val(m.units) }}
+        <span class="text-muted fw-normal">(&gt;2 std. deviations above the 24h average)</span>
+      </div>
+      {% endif %}
+
+      {% if m.series | length >= 2 %}
+      <div class="metric-chart-wrap">
+        <canvas class="metric-chart" data-series='{{ m.series | tojson }}' data-units="{{ m.units }}" data-spike-clock="{{ m.spike.clock * 1000 if m.spike else '' }}"></canvas>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.1.0/dist/chartjs-plugin-annotation.min.js"></script>
+<script>
+  (function () {
+    var WINDOW_START_MS = {{ (report.window_start * 1000) if report else 'null' }};
+    var WINDOW_END_MS = {{ (report.window_end * 1000) if report else 'null' }};
+    var DAY_MS = 24 * 60 * 60 * 1000;
+    var IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+
+    // The chart's IST calendar day for a UTC timestamp: shift into IST,
+    // floor to the day, shift back - gives the UTC instant of 00:00 IST
+    // for that day. IST has no DST, so the +5:30 offset is always exact.
+    function istDayBusinessBounds(ts) {
+      var istShifted = ts + IST_OFFSET_MS;
+      var utcMidnightIst = Math.floor(istShifted / DAY_MS) * DAY_MS - IST_OFFSET_MS;
+      return {
+        start: utcMidnightIst + 9 * 60 * 60 * 1000,   // 9:00 AM IST
+        end: utcMidnightIst + 23 * 60 * 60 * 1000,    // 11:00 PM IST
+      };
+    }
+
+    // Chart x-axis always spans the full 9 AM-11 PM business window of the
+    // report's day(s), regardless of how little of it has data yet - not
+    // just whatever the actual data points happen to cover.
+    var xAxisBounds = null;
+    if (WINDOW_START_MS != null && WINDOW_END_MS != null) {
+      xAxisBounds = {
+        min: istDayBusinessBounds(WINDOW_START_MS).start,
+        max: istDayBusinessBounds(WINDOW_END_MS).end,
+      };
+    }
+
+    // 9:10-9:30 AM IST (market open) == 3:40-4:00 AM UTC every day, so this
+    // never crosses a UTC/IST calendar-day boundary and can be built per
+    // UTC day without any timezone-shift edge cases.
+    function marketOpenAnnotations(minTs, maxTs) {
+      var anns = {};
+      var i = 0;
+      for (var day = Math.floor(minTs / DAY_MS) * DAY_MS; day <= maxTs; day += DAY_MS) {
+        var d = new Date(day);
+        anns['marketOpen' + i] = {
+          type: 'box',
+          xMin: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 3, 40, 0),
+          xMax: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 4, 0, 0),
+          backgroundColor: 'rgba(255, 193, 7, 0.18)',
+          borderWidth: 0,
+        };
+        i++;
+      }
+      return anns;
+    }
+    var marketAnnotations = xAxisBounds ? marketOpenAnnotations(xAxisBounds.min, xAxisBounds.max) : {};
+
+    function istCalendarDayKey(ts) {
+      var d = new Date(ts + IST_OFFSET_MS);
+      return d.getUTCFullYear() + '-' + d.getUTCMonth() + '-' + d.getUTCDate();
+    }
+
+    // Business-hours filtering drops the overnight data between days, so
+    // consecutive points can be ~10 hours apart (yesterday 11 PM -> today
+    // 9 AM). Without this, Chart.js just draws a straight line across that
+    // gap, which looks like a huge fake overnight trend. Insert a null
+    // point at each day boundary so the line actually breaks there.
+    function withDayBreaks(series) {
+      var points = [];
+      for (var i = 0; i < series.length; i++) {
+        if (i > 0 && istCalendarDayKey(series[i - 1][0]) !== istCalendarDayKey(series[i][0])) {
+          points.push({ x: (series[i - 1][0] + series[i][0]) / 2, y: null });
+        }
+        points.push({ x: series[i][0], y: series[i][1] });
+      }
+      return points;
+    }
+
+    var presetSelect = document.getElementById('rangePreset');
+    var fromWrap = document.getElementById('customFromWrap');
+    var toWrap = document.getElementById('customToWrap');
+
+    function syncCustomFields() {
+      var isCustom = presetSelect.value === 'custom';
+      fromWrap.style.display = isCustom ? '' : 'none';
+      toWrap.style.display = isCustom ? '' : 'none';
+    }
+    if (presetSelect) {
+      presetSelect.addEventListener('change', syncCustomFields);
+      syncCustomFields();
+    }
+
+    document.querySelectorAll('canvas.metric-chart').forEach(function (canvas) {
+      var series = JSON.parse(canvas.dataset.series || '[]');
+      var units = canvas.dataset.units || '';
+      var spikeClock = canvas.dataset.spikeClock ? Number(canvas.dataset.spikeClock) : null;
+      var chartPoints = withDayBreaks(series);
+
+      var pointColors = chartPoints.map(function (p) {
+        return spikeClock && p.x === spikeClock ? '#E5484D' : 'rgba(47,111,237,0.6)';
+      });
+      var pointRadii = chartPoints.map(function (p) {
+        return spikeClock && p.x === spikeClock ? 4 : 0;
+      });
+
+      new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          datasets: [{
+            data: chartPoints,
+            borderColor: '#2F6FED',
+            backgroundColor: 'rgba(47,111,237,0.08)',
+            borderWidth: 1.5,
+            pointBackgroundColor: pointColors,
+            pointRadius: pointRadii,
+            pointHoverRadius: 3,
+            fill: true,
+            tension: 0.2,
+            spanGaps: false,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: {
+            legend: { display: false },
+            annotation: { annotations: marketAnnotations },
+          },
+          scales: {
+            x: Object.assign(
+              { type: 'time', ticks: { maxTicksLimit: 4, font: { size: 9 } }, grid: { display: false } },
+              xAxisBounds || {}
+            ),
+            y: { ticks: { font: { size: 9 }, callback: function (v) { return units === '%' ? v + '%' : v; } }, grid: { color: '#F0F2F6' } },
+          },
+        },
+      });
+    });
+  })();
+</script>
+{% endblock %}

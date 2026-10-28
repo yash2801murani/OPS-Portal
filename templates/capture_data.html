@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Capture Data | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-1 flex-wrap gap-2">
+  <div>
+    <h3 class="mb-1">Capture Data</h3>
+    <p class="text-muted mb-0">
+      Checks whether each date folder exists under
+      <code>{{ base_path }}/&lt;feed&gt;/&lt;date&gt;/</code> on the NAS, for the selected feed.
+    </p>
+  </div>
+  <form method="POST" action="{{ url_for('capture_data_check_now') }}">
+    <input type="hidden" name="feed" value="{{ feed }}">
+    <input type="hidden" name="year" value="{{ year }}">
+    <input type="hidden" name="month" value="{{ month }}">
+    <button type="submit" class="btn btn-brand btn-sm">Check Now</button>
+  </form>
+</div>
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 my-3">
+  <form method="GET" action="{{ url_for('capture_data') }}" class="d-flex align-items-center gap-2">
+    <label class="form-label mb-0 small text-muted">Server / Feed</label>
+    <select name="feed" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+      {% for f in feeds %}
+      <option value="{{ f }}" {{ 'selected' if f == feed }}>{{ f.upper() }}</option>
+      {% endfor %}
+    </select>
+    <input type="hidden" name="year" value="{{ year }}">
+    <input type="hidden" name="month" value="{{ month }}">
+  </form>
+
+  <div class="d-flex gap-3 flex-wrap small text-muted">
+    <span><span class="log-dot log-ok"></span> Present</span>
+    <span><span class="log-dot log-missing"></span> Missing</span>
+    <span><span class="log-dot log-weekend"></span> Weekend</span>
+    <span><span class="log-dot log-holiday"></span> Exchange holiday</span>
+    <span><span class="log-dot log-running"></span> Today (still running)</span>
+    <span><span class="log-dot log-unknown"></span> Not checked yet</span>
+  </div>
+
+  <div class="btn-group btn-group-sm">
+    <a class="btn btn-outline-secondary" href="{{ url_for('capture_data', feed=feed, year=prev_year, month=prev_month) }}">&laquo; Prev</a>
+    <span class="btn btn-outline-secondary disabled">{{ month_label }}</span>
+    {% if has_next %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('capture_data', feed=feed, year=next_year, month=next_month) }}">Next &raquo;</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card p-3">
+  <table class="table table-sm align-middle mb-0 text-center capture-calendar">
+    <thead>
+      <tr>
+        {% for name in ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] %}
+        <th>{{ name }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for week in weeks %}
+      <tr>
+        {% for day in week %}
+        <td>
+          {% if day %}
+          <div class="d-flex flex-column align-items-center gap-1">
+            <span class="small {{ 'fw-semibold' if day.date == today else 'text-muted' }}">{{ day.date.day }}</span>
+            <span class="log-dot log-{{ day.status }}"
+                  {% if day.status == 'weekend' %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - Weekend"
+                  {% elif day.status == 'holiday' %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - Holiday ({{ day.holiday_label }})"
+                  {% elif day.status == 'running' %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - Today, still running - expected by tonight"
+                  {% elif day.row %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - {{ day.row.file_count }} file(s)"
+                  {% elif day.status == 'future' %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - Upcoming"
+                  {% else %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - Not checked yet"
+                  {% endif %}
+            ></span>
+          </div>
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

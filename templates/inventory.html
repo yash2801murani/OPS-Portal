@@ -1,0 +1,88 @@
+﻿{% extends "base.html" %}
+{% block title %}Server Inventory | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Server Inventory</h3>
+  {% if current_user.is_admin %}
+  <a href="{{ url_for('inventory_add') }}" class="btn btn-brand">+ Add Server</a>
+  {% endif %}
+</div>
+
+<form method="GET" action="{{ url_for('inventory') }}" class="mb-3">
+  <div class="input-group" style="max-width: 420px;">
+    <span class="input-group-text bg-white">🔍</span>
+    <input type="text" name="q" class="form-control" placeholder="Search by name, IP, username, or environment..." value="{{ search }}">
+    {% if search %}
+    <a href="{{ url_for('inventory') }}" class="btn btn-outline-secondary">Clear</a>
+    {% endif %}
+    <button type="submit" class="btn btn-brand">Search</button>
+  </div>
+</form>
+
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>IP Address</th>
+          <th>Username</th>
+          <th>Password</th>
+          <th>Environment</th>
+          {% if current_user.is_admin %}<th>Actions</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in servers %}
+        <tr>
+          <td>{{ s.name }}</td>
+          <td>{{ s.ip_address }}</td>
+          <td>{{ s.login_username }}</td>
+          <td class="password-cell">
+            {% if current_user.is_admin %}
+            <span id="pwd-{{ s.id }}">••••••••</span>
+            <button class="btn btn-sm btn-link p-0 ms-1" onclick="revealPassword({{ s.id }})">show</button>
+            {% else %}
+            ••••••••
+            {% endif %}
+          </td>
+          <td>{{ s.environment or "-" }}</td>
+          {% if current_user.is_admin %}
+          <td>
+            <a href="{{ url_for('inventory_edit', server_id=s.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+            <form action="{{ url_for('inventory_delete', server_id=s.id) }}" method="POST" class="d-inline"
+                  onsubmit="return confirm('Delete server {{ s.name }}?');">
+              <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted">
+          {% if search %}No servers match "{{ search }}".{% else %}No servers added yet.{% endif %}
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function revealPassword(id) {
+  const el = document.getElementById('pwd-' + id);
+  if (el.dataset.revealed === "1") {
+    el.textContent = "••••••••";
+    el.dataset.revealed = "0";
+    return;
+  }
+  const res = await fetch(`/inventory/${id}/reveal`);
+  if (res.ok) {
+    const data = await res.json();
+    el.textContent = data.password;
+    el.dataset.revealed = "1";
+  }
+}
+</script>
+{% endblock %}

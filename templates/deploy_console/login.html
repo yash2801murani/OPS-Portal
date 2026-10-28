@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Arya Fin Group | Login</title>
+<style>
+  :root {
+    --teal: #14b8a6; --teal-dark: #0d9488; --navy: #0f2557;
+    --bg: #f7f9fc; --border: #e3e8f2; --text: #16233f; --text-dim: #7484a3; --red: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg);
+    min-height: 100vh; display: flex; align-items: center; justify-content: center; color: var(--text);
+  }
+  .card {
+    background: white; border: 1px solid var(--border); border-radius: 14px; padding: 36px;
+    width: 340px; box-shadow: 0 8px 30px rgba(16,35,80,0.08); text-align: center;
+  }
+  img { height: 48px; margin-bottom: 14px; }
+  h1 { font-size: 16px; color: var(--navy); margin: 0 0 24px; letter-spacing: 0.3px; }
+  label { display: block; text-align: left; font-size: 11px; color: var(--text-dim); font-weight: 700; text-transform: uppercase; margin-bottom: 6px; }
+  input {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 14px; margin-bottom: 16px; box-sizing: border-box;
+  }
+  input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(20,184,166,0.15); }
+  button {
+    width: 100%; background: linear-gradient(135deg, var(--teal), var(--teal-dark)); color: white;
+    border: none; padding: 11px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  button:hover { filter: brightness(1.06); }
+  .error { color: var(--red); font-size: 13px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <img src="/static/arya_logo.png" alt="Arya Fin Group">
+  <h1>Servers Deployment Console</h1>
+  {% if error %}<div class="error">{{ error }}</div>{% endif %}
+  <form method="POST">
+    <label>Username</label>
+    <input type="text" name="username" autofocus required>
+    <label>Password</label>
+    <input type="password" name="password" required>
+    <button type="submit">Log In</button>
+  </form>
+</div>
+</body>
+</html>

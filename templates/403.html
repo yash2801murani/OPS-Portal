@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Access Denied{% endblock %}
+{% block content %}
+<div class="text-center mt-5">
+  <h2>403 - Access Denied</h2>
+  <p class="text-muted">You need admin privileges to do that.</p>
+  <a href="{{ url_for('dashboard') }}" class="btn btn-brand">Back to Dashboard</a>
+</div>
+{% endblock %}

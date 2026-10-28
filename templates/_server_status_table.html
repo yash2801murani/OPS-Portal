@@ -1,0 +1,41 @@
+<div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead>
+      <tr>
+        <th>Server</th>
+        <th>Backend</th>
+        <th>Gateway</th>
+        <th>TraderUI</th>
+        <th>AdminUI</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in servers %}
+      <tr>
+        <td class="fw-semibold">{{ s.name }}</td>
+        {% for c in ['Backend', 'Gateway', 'TraderUI', 'AdminUI'] %}
+        {% set d = status[s.id][c] %}
+        <td>
+          {% if d %}
+            <span title="{{ d.deployment_date.strftime('%d %b %Y, %H:%M') }} by {{ d.last_commit_username or d.created_by or '-' }}">
+              {{ d.branch_name if c == 'Backend' else d.version }}
+            </span>
+          {% else %}
+            <span class="text-muted">&mdash;</span>
+          {% endif %}
+          {% if current_user.is_admin %}
+          <a href="{{ url_for('deployment_add', server_id=s.id, component=c) }}"
+             class="badge rounded-pill text-decoration-none ms-1 {{ 'text-bg-light border' if d else 'text-bg-secondary' }}"
+             title="{{ 'Record a new ' ~ c ~ ' deployment' if d else 'Add ' ~ c ~ ' deployment' }}">
+            {{ '✎' if d else '+' }}
+          </a>
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="text-center text-muted">No servers in inventory yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

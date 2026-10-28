@@ -1,0 +1,543 @@
+/* ============================================================
+   Arya FinGroup-Ops Portal - "Modern Broker App" design system
+   Light theme, blue primary accent, green/red market semantics.
+   ============================================================ */
+
+:root {
+  --bg-page: #F4F6FA;
+  --surface: #FFFFFF;
+  --border-color: #E6EAF0;
+  --text-primary: #1A2233;
+  --text-muted: #70798A;
+
+  --primary: #2F6FED;
+  --primary-dark: #1E54C4;
+  --primary-light: #EAF1FE;
+
+  --gain: #0E9F6E;
+  --gain-bg: #E5F7F0;
+  --loss: #E5484D;
+  --loss-bg: #FDECEC;
+  --warning: #F0A202;
+  --warning-bg: #FFF4DF;
+  --neutral: #AEB7C4;
+  --neutral-bg: #E7EAEF;
+  --holiday: #6B8FD6;
+
+  /* Retint Bootstrap's own color utilities (badges, alerts, btn-success/danger/
+     warning/info/primary, text-*, bg-*) so every page's status badges match
+     this palette without touching each template individually. */
+  --bs-primary: var(--primary);
+  --bs-primary-rgb: 47, 111, 237;
+  --bs-success: var(--gain);
+  --bs-success-rgb: 14, 159, 110;
+  --bs-danger: var(--loss);
+  --bs-danger-rgb: 229, 72, 77;
+  --bs-warning: var(--warning);
+  --bs-warning-rgb: 240, 162, 2;
+  --bs-info: #3DBEDC;
+  --bs-info-rgb: 61, 190, 220;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+}
+
+/* ---------- "Development only" banner (shown unless SHOW_DEV_BANNER=false) ---------- */
+
+.dev-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2000;
+  background-color: var(--loss);
+  color: #fff;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 0.45rem 1rem;
+}
+
+.dev-banner a {
+  color: #fff;
+  text-decoration: underline;
+}
+
+body.dev-banner-active {
+  padding-top: 38px;
+}
+
+body.dev-banner-active .app-sidebar {
+  top: 38px;
+  height: calc(100vh - 38px);
+}
+
+body.dev-banner-active .app-topbar {
+  top: 38px;
+}
+
+body.dev-banner-active .login-wrapper {
+  min-height: calc(100vh - 38px);
+}
+
+/* ---------- App shell: left sidebar + top bar ---------- */
+
+:root {
+  --sidebar-width: 230px;
+  --sidebar-width-collapsed: 68px;
+  --topbar-height: 60px;
+}
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.app-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-width);
+  background-color: var(--surface);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  z-index: 1030;
+  transition: width 0.15s ease, transform 0.2s ease;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1rem;
+  height: var(--topbar-height);
+  border-bottom: 1px solid var(--border-color);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sidebar-brand img {
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.sidebar-brand-text {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-size: 1.05rem;
+}
+
+.sidebar-nav {
+  padding: 0.75rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  background: none;
+  border: none;
+  text-align: left;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-link i {
+  font-size: 1.05rem;
+  width: 1.2rem;
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.sidebar-link:hover,
+.sidebar-link:focus {
+  background-color: var(--primary-light);
+  color: var(--primary);
+}
+
+.sidebar-link.active {
+  background-color: var(--primary-light);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.sidebar-caret {
+  margin-left: auto;
+  font-size: 0.75rem !important;
+  width: auto !important;
+  transition: transform 0.15s ease;
+}
+
+.sidebar-group-toggle[aria-expanded="true"] .sidebar-caret {
+  transform: rotate(180deg);
+}
+
+.sidebar-sublink {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.7rem 0.45rem 2.1rem;
+  border-radius: 8px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 0.84rem;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-sublink i {
+  font-size: 0.9rem;
+}
+
+.sidebar-sublink:hover,
+.sidebar-sublink:focus {
+  background-color: var(--primary-light);
+  color: var(--primary);
+}
+
+/* Collapsed (icon-only) sidebar - desktop only */
+.app-shell.sidebar-collapsed .app-sidebar {
+  width: var(--sidebar-width-collapsed);
+}
+.app-shell.sidebar-collapsed .sidebar-label,
+.app-shell.sidebar-collapsed .sidebar-brand-text,
+.app-shell.sidebar-collapsed .sidebar-caret,
+.app-shell.sidebar-collapsed .collapse {
+  display: none;
+}
+.app-shell.sidebar-collapsed .app-main {
+  margin-left: var(--sidebar-width-collapsed);
+}
+
+.app-main {
+  flex: 1 1 auto;
+  margin-left: var(--sidebar-width);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  transition: margin-left 0.15s ease;
+}
+
+.app-topbar {
+  height: var(--topbar-height);
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  display: flex;
+  align-items: center;
+  padding: 0 1.25rem;
+  gap: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+.topbar-toggle {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1.3rem;
+  padding: 0.25rem 0.4rem;
+  border-radius: 6px;
+}
+.topbar-toggle:hover {
+  background-color: var(--primary-light);
+  color: var(--primary);
+}
+
+.topbar-spacer {
+  flex: 1 1 auto;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.topbar-clock {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 8px;
+  background-color: var(--primary-light);
+  color: var(--primary-dark);
+  font-size: 0.85rem;
+}
+
+.topbar-clock i {
+  font-size: 0.9rem;
+}
+
+#liveClockTime {
+  font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+
+.topbar-clock-tz {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.topbar-icon-btn {
+  position: relative;
+  color: var(--text-muted);
+  font-size: 1.2rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: 8px;
+  text-decoration: none;
+  display: inline-flex;
+}
+.topbar-icon-btn:hover {
+  background-color: var(--primary-light);
+  color: var(--primary);
+}
+
+.topbar-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background-color: var(--loss);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  min-width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+}
+
+.topbar-avatar-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: none;
+  border: none;
+  padding: 0.3rem 0.5rem;
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-weight: 500;
+  font-size: 0.88rem;
+}
+.topbar-avatar-btn:hover {
+  background-color: var(--primary-light);
+}
+
+.avatar-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background-color: var(--primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.app-content {
+  padding: 1.5rem;
+}
+
+@media (max-width: 991.98px) {
+  .app-sidebar {
+    transform: translateX(-100%);
+  }
+  .app-shell.sidebar-mobile-open .app-sidebar {
+    transform: translateX(0);
+    box-shadow: 0 0 0 100vmax rgba(16, 24, 40, 0.35);
+  }
+  .app-main,
+  .app-shell.sidebar-collapsed .app-main {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .topbar-clock-tz {
+    display: none;
+  }
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+  background-color: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+}
+
+.stat-card {
+  border-left: 4px solid var(--primary);
+}
+
+.stat-number {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn-brand {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.btn-brand:hover,
+.btn-brand:focus {
+  background-color: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: #fff;
+}
+
+.component-badge {
+  font-size: 0.8rem;
+}
+
+/* ---------- Login ---------- */
+
+.login-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+}
+
+.login-card {
+  width: 100%;
+  max-width: 380px;
+}
+
+.password-cell {
+  font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+}
+
+/* ---------- Tables (data-grid feel) ---------- */
+
+.table {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.table thead th {
+  background-color: #FAFBFD;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.table-hover > tbody > tr:hover > * {
+  background-color: var(--primary-light);
+}
+
+/* ---------- Status dots (Logs Transfer / Market Stats / Capture Data / Alerts) ---------- */
+
+.log-dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(16, 24, 40, 0.08);
+}
+
+.log-ok { background-color: var(--gain); }
+.log-partial { background-color: var(--warning); }
+.log-missing { background-color: var(--loss); }
+.log-weekend { background-color: var(--neutral-bg); }
+.log-holiday { background-color: var(--holiday); }
+.log-running { background-color: var(--primary); animation: log-running-pulse 1.6s ease-in-out infinite; }
+.log-future { background-color: var(--bg-page); border-style: dashed; }
+.log-unknown { background-color: #ffffff; border-style: dashed; }
+.log-not_tracked { background-color: #ffffff; border: 1px dotted var(--border-color); }
+
+@keyframes log-running-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.log-transfer-table th {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.capture-calendar th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.capture-calendar td {
+  width: 14.28%;
+  height: 56px;
+}
+
+.alert-table-scroll {
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.alert-column:not(:last-child) {
+  border-right: 1px solid var(--border-color);
+}
+
+@media (max-width: 767.98px) {
+  .alert-column:not(:last-child) {
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 1rem;
+  }
+}
+
+/* ---------- Up/down market-style helpers (available for any page) ---------- */
+
+.text-gain { color: var(--gain) !important; }
+.text-loss { color: var(--loss) !important; }
+.bg-gain-soft { background-color: var(--gain-bg) !important; color: var(--gain) !important; }
+.bg-loss-soft { background-color: var(--loss-bg) !important; color: var(--loss) !important; }
+.border-loss { border-color: var(--loss) !important; border-width: 1.5px !important; }
+
+.metric-chart-wrap {
+  position: relative;
+  height: 110px;
+  margin-top: 0.5rem;
+}
+
+.chart-highlight-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background-color: rgba(255, 193, 7, 0.45);
+  border-radius: 2px;
+  vertical-align: middle;
+}

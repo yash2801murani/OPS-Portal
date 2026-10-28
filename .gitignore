@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environments (reproducible from requirements.txt - not source code)
+venv/
+Deploymemnt/venv/
+Deploymemnt/flask_packages/
+Deploymemnt/.vs/
+
+# Runtime data - local SQLite DBs and the generated encryption key
+# (secret.key is created automatically on first run, see config.py)
+instance/
+
+# Editor/OS cruft
+.vscode/
+*.swp
+Thumbs.db

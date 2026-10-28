@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if trader else 'Add' }} Trader | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<h3 class="mb-4">{{ 'Edit' if trader else 'Add' }} Trader</h3>
+<div class="card p-4" style="max-width: 560px;">
+  <form method="POST">
+    <div class="mb-3">
+      <label class="form-label">Trader Name{{ '' if trader else ' / Range' }}</label>
+      <input type="text" name="name" class="form-control" placeholder="e.g. AQALL1 - AQALL10"
+             value="{{ trader.name if trader else '' }}" required autofocus>
+      {% if trader %}
+      <div class="form-text">Renames this one trader. To split a range, delete it and re-add separately.</div>
+      {% else %}
+      <div class="form-text">
+        A single trader code, or a range like <strong>AQALL1 - AQALL10</strong> (or "AQALL1-10", "AQALL1 to AQALL10")
+        to create AQALL1 through AQALL10 in one go, all on the selected server.
+      </div>
+      {% endif %}
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Server</label>
+      <select name="server" class="form-select" required>
+        <option value="">-- Select server --</option>
+        {% for s in servers %}
+        <option value="{{ s }}" {{ 'selected' if trader and trader.server == s else '' }}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Notes</label>
+      <textarea name="notes" class="form-control" rows="2">{{ trader.notes if trader else '' }}</textarea>
+    </div>
+    <button type="submit" class="btn btn-brand">Save</button>
+    <a href="{{ url_for('traders') }}" class="btn btn-outline-secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

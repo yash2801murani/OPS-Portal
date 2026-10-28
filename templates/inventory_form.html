@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if server else 'Add' }} Server | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<h3 class="mb-4">{{ 'Edit' if server else 'Add' }} Server</h3>
+<div class="card p-4" style="max-width: 600px;">
+  <form method="POST" autocomplete="off">
+    <div class="mb-3">
+      <label class="form-label">Server Name</label>
+      <input type="text" name="name" class="form-control" value="{{ server.name if server else '' }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">IP Address</label>
+      <input type="text" name="ip_address" class="form-control" value="{{ server.ip_address if server else '' }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Login Username</label>
+      <input type="text" name="login_username" class="form-control" value="{{ server.login_username if server else '' }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Password {% if server %}<span class="text-muted small">(leave blank to keep current)</span>{% endif %}</label>
+      <input type="password" name="password" class="form-control" autocomplete="new-password" value=""
+             {{ 'required' if not server else '' }}>
+      <div class="form-text">If this shows a saved/suggested password from your browser, clear it and type the real one.</div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Environment</label>
+      <select name="environment" class="form-select">
+        {% for env in ['Production', 'UAT', 'Staging', 'Development'] %}
+        <option value="{{ env }}" {{ 'selected' if server and server.environment == env else '' }}>{{ env }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Notes</label>
+      <textarea name="notes" class="form-control" rows="2">{{ server.notes if server else '' }}</textarea>
+    </div>
+    <button type="submit" class="btn btn-brand">Save</button>
+    <a href="{{ url_for('inventory') }}" class="btn btn-outline-secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

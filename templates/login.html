@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Login | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<div class="login-wrapper">
+  <div class="card login-card p-4">
+    <div class="text-center mb-3">
+      <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Arya Fin Group" height="48"
+           onerror="this.style.display='none'">
+    </div>
+    <h4 class="mb-1 text-center">Arya FinGroup-Ops Portal</h4>
+    <p class="text-muted text-center mb-4">Log in to continue</p>
+    <form method="POST">
+      <div class="mb-3">
+        <label class="form-label">Username</label>
+        <input type="text" name="username" class="form-control" required autofocus>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Password</label>
+        <input type="password" name="password" class="form-control" required>
+      </div>
+      <button type="submit" class="btn btn-brand w-100">Log In</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

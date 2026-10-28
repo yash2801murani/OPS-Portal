@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if editing else 'New' }} Deployment Request | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<h3 class="mb-4">{{ 'Edit Deployment Request #' ~ request_id if editing else 'New Deployment Request' }}</h3>
+<div class="card p-4" style="max-width: 760px;">
+  <form method="POST" id="requestForm"
+        action="{{ url_for('deployment_request_edit', request_id=request_id) if editing else url_for('deployment_request_add') }}">
+
+    <div class="mb-4">
+      <label class="form-label">Server(s)</label>
+      <input type="text" id="serverSearch" class="form-control mb-2" placeholder="Search servers by name, IP or environment...">
+
+      <div id="selectedServerChips" class="d-flex flex-wrap gap-2 mb-2"></div>
+
+      <div id="serverList" class="border rounded p-2" style="max-height: 240px; overflow-y: auto;">
+        {% for s in servers %}
+        <div class="form-check server-row" data-search="{{ (s.name ~ ' ' ~ s.ip_address ~ ' ' ~ (s.environment or ''))|lower }}">
+          <input class="form-check-input server-checkbox" type="checkbox" name="server_ids" value="{{ s.id }}"
+                 id="srv_{{ s.id }}" data-name="{{ s.name }} ({{ s.ip_address }}){% if s.environment %} - {{ s.environment }}{% endif %}"
+                 {{ 'checked' if form and s.id|string in form.getlist('server_ids') else '' }}>
+          <label class="form-check-label" for="srv_{{ s.id }}">
+            {{ s.name }} ({{ s.ip_address }}){% if s.environment %} - {{ s.environment }}{% endif %}
+          </label>
+        </div>
+        {% else %}
+        <div class="text-muted small">No servers in inventory yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <label class="form-label">Deployment Date &amp; Time</label>
+      <input type="datetime-local" name="deployment_date" class="form-control" style="max-width: 320px;"
+             value="{{ form.get('deployment_date', '') if form else '' }}" required>
+      <div class="form-text">Applies to the whole request, regardless of which components are selected.</div>
+    </div>
+
+    <div class="mb-4">
+      <label class="form-label d-block">Component(s)</label>
+      <div class="list-group">
+        {% for c in components %}
+        <div class="list-group-item">
+          <div class="d-flex justify-content-between align-items-center">
+            <div class="form-check">
+              <input class="form-check-input component-toggle" type="checkbox" name="component_{{ c }}"
+                     id="chk_{{ c }}" value="1" data-component="{{ c }}"
+                     {{ 'checked' if form and form.get('component_' ~ c) else '' }}>
+              <label class="form-check-label fw-semibold" for="chk_{{ c }}">{{ c }}</label>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary component-edit-btn d-none"
+                    id="editBtn_{{ c }}" data-bs-toggle="offcanvas" data-bs-target="#offcanvas_{{ c }}">
+              Edit Details
+            </button>
+          </div>
+          <div id="summary_{{ c }}" class="small text-muted mt-1 d-none"></div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Comment (Overall) <span class="text-danger">*</span></label>
+      <textarea name="notes" class="form-control" rows="2" required>{{ form.get('notes', '') if form else '' }}</textarea>
+    </div>
+
+    <!-- One large side panel per component, opened when its checkbox is ticked.
+         These must stay inside <form> so their fields are actually submitted -
+         offcanvas uses fixed positioning, so nesting them here doesn't affect
+         where they appear on screen. -->
+    {% for c in components %}
+<div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvas_{{ c }}" data-bs-scroll="true" style="--bs-offcanvas-width: 560px;">
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title">{{ c }} &mdash; Deployment Details</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+  </div>
+  <div class="offcanvas-body">
+    {% if c in branch_components %}
+    <div class="mb-3">
+      <label class="form-label">Branch Name</label>
+      <input type="text" class="form-control" name="{{ c }}_branch_name" value="{{ form.get(c ~ '_branch_name', '') if form else '' }}">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Last Commit Username</label>
+      <input type="text" class="form-control" name="{{ c }}_last_commit_username" value="{{ form.get(c ~ '_last_commit_username', '') if form else '' }}">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Last Commit Date &amp; Time</label>
+      <input type="datetime-local" class="form-control" name="{{ c }}_last_commit_time" value="{{ form.get(c ~ '_last_commit_time', '') if form else '' }}">
+    </div>
+    {% else %}
+    <div class="mb-3">
+      <label class="form-label">{{ c }} Version</label>
+      <input type="text" class="form-control" name="{{ c }}_version" value="{{ form.get(c ~ '_version', '') if form else '' }}">
+    </div>
+    {% endif %}
+
+    <hr>
+
+    {% set config_checked = form and form.get(c ~ '_has_config_change') %}
+    <div class="form-check form-switch mb-3">
+      <input class="form-check-input config-toggle" type="checkbox" role="switch" name="{{ c }}_has_config_change"
+             value="1" id="cfg_{{ c }}" data-target="cfgfields_{{ c }}" {{ 'checked' if config_checked else '' }}>
+      <label class="form-check-label fw-semibold" for="cfg_{{ c }}">Configuration Changes?</label>
+    </div>
+
+    <div id="cfgfields_{{ c }}" class="config-fields {{ '' if config_checked else 'd-none' }} border rounded p-3 mb-3 bg-body-tertiary">
+      {% set cfg_file_names = form.getlist(c ~ '_config_file_name[]') if form else [] %}
+      {% set cfg_contents = form.getlist(c ~ '_config_content[]') if form else [] %}
+      <div id="cfgEntries_{{ c }}">
+        {% for i in range(cfg_file_names|length) %}
+        <div class="cfg-entry border rounded p-2 mb-2 position-relative bg-body">
+          <button type="button" class="btn-close position-absolute top-0 end-0 m-2 remove-config-btn" aria-label="Remove"></button>
+          <div class="mb-2">
+            <label class="form-label small">Config File</label>
+            <input type="text" class="form-control form-control-sm" name="{{ c }}_config_file_name[]"
+                   placeholder="e.g. /config/filename.json" value="{{ cfg_file_names[i] }}">
+          </div>
+          <div class="mb-1">
+            <label class="form-label small">New File Content <span class="text-muted">(fully replaces the file)</span></label>
+            <textarea class="form-control form-control-sm" style="font-family: monospace; font-size: 0.8rem;"
+                      name="{{ c }}_config_content[]" rows="10"
+                      placeholder="Paste the entire contents of the config file here...">{{ cfg_contents[i] }}</textarea>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <button type="button" class="btn btn-sm btn-outline-secondary add-config-btn" data-component="{{ c }}">+ Add Another Config File</button>
+
+      <template id="cfgTemplate_{{ c }}">
+        <div class="cfg-entry border rounded p-2 mb-2 position-relative bg-body">
+          <button type="button" class="btn-close position-absolute top-0 end-0 m-2 remove-config-btn" aria-label="Remove"></button>
+          <div class="mb-2">
+            <label class="form-label small">Config File</label>
+            <input type="text" class="form-control form-control-sm" name="{{ c }}_config_file_name[]" placeholder="e.g. /config/filename.json">
+          </div>
+          <div class="mb-1">
+            <label class="form-label small">New File Content <span class="text-muted">(fully replaces the file)</span></label>
+            <textarea class="form-control form-control-sm" style="font-family: monospace; font-size: 0.8rem;"
+                      name="{{ c }}_config_content[]" rows="10" placeholder="Paste the entire contents of the config file here..."></textarea>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Comment <span class="text-danger">*</span></label>
+      <textarea class="form-control" name="{{ c }}_comment" rows="3">{{ form.get(c ~ '_comment', '') if form else '' }}</textarea>
+    </div>
+
+    <button type="button" class="btn btn-brand" data-bs-dismiss="offcanvas">Save &amp; Close</button>
+  </div>
+</div>
+{% endfor %}
+
+    <button type="submit" class="btn btn-brand">{{ 'Save Changes' if editing else 'Submit Request' }}</button>
+    {% if editing %}
+    <a href="{{ url_for('deployment_request_detail', request_id=request_id) }}" class="btn btn-outline-secondary">Discard</a>
+    {% else %}
+    <a href="{{ url_for('deployment_requests') }}" class="btn btn-outline-secondary">Cancel</a>
+    {% endif %}
+  </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ---- Server search + selected chips ----
+const serverSearch = document.getElementById('serverSearch');
+const serverRows = document.querySelectorAll('.server-row');
+const chipsWrap = document.getElementById('selectedServerChips');
+
+serverSearch.addEventListener('input', function () {
+  const q = this.value.toLowerCase();
+  serverRows.forEach(row => row.classList.toggle('d-none', !row.dataset.search.includes(q)));
+});
+
+function renderChips() {
+  chipsWrap.innerHTML = '';
+  document.querySelectorAll('.server-checkbox:checked').forEach(cb => {
+    const chip = document.createElement('span');
+    chip.className = 'badge text-bg-secondary d-inline-flex align-items-center gap-2 py-2 px-2';
+    const label = document.createElement('span');
+    label.textContent = cb.dataset.name;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'btn-close btn-close-white';
+    remove.style.fontSize = '0.6rem';
+    remove.setAttribute('aria-label', 'Remove');
+    remove.addEventListener('click', () => { cb.checked = false; renderChips(); });
+    chip.appendChild(label);
+    chip.appendChild(remove);
+    chipsWrap.appendChild(chip);
+  });
+}
+document.querySelectorAll('.server-checkbox').forEach(cb => cb.addEventListener('change', renderChips));
+renderChips(); // in case the form is being redisplayed after a validation error
+
+// ---- Component checkbox -> open side panel, clear on uncheck ----
+document.querySelectorAll('.component-toggle').forEach(function (chk) {
+  const c = chk.dataset.component;
+  const editBtn = document.getElementById('editBtn_' + c);
+  const summary = document.getElementById('summary_' + c);
+  const panel = document.getElementById('offcanvas_' + c);
+
+  function updateSummary() {
+    const parts = [];
+    const version = panel.querySelector(`input[name="${c}_version"]`);
+    const branch = panel.querySelector(`input[name="${c}_branch_name"]`);
+    const cfg = panel.querySelector(`input[name="${c}_has_config_change"]`);
+    if (version && version.value) parts.push('Version: ' + version.value);
+    if (branch && branch.value) parts.push('Branch: ' + branch.value);
+    if (cfg && cfg.checked) {
+      const n = document.getElementById('cfgEntries_' + c).querySelectorAll('.cfg-entry').length;
+      parts.push(`Config change${n === 1 ? '' : 's'}: ${n}`);
+    }
+    summary.textContent = parts.length ? parts.join(' • ') : 'No details entered yet - click Edit Details.';
+    summary.classList.remove('d-none');
+  }
+
+  chk.addEventListener('change', function () {
+    if (chk.checked) {
+      editBtn.classList.remove('d-none');
+      bootstrap.Offcanvas.getOrCreateInstance(panel).show();
+    } else {
+      editBtn.classList.add('d-none');
+      summary.classList.add('d-none');
+      summary.textContent = '';
+      panel.querySelectorAll('input, textarea').forEach(function (el) {
+        if (el.type === 'checkbox') { el.checked = false; } else { el.value = ''; }
+      });
+      document.getElementById('cfgEntries_' + c).innerHTML = '';
+      document.getElementById('cfgfields_' + c).classList.add('d-none');
+    }
+  });
+
+  panel.addEventListener('hidden.bs.offcanvas', function () {
+    if (chk.checked) updateSummary();
+  });
+
+  // If the form is being redisplayed after a validation error, this component
+  // may already be checked server-side - reflect that in the UI without
+  // forcing every one of its panels open at once.
+  if (chk.checked) {
+    editBtn.classList.remove('d-none');
+    updateSummary();
+  }
+});
+
+// ---- Config Changes: toggle, add/remove entries ----
+function addConfigEntry(component) {
+  const tpl = document.getElementById('cfgTemplate_' + component);
+  const clone = tpl.content.cloneNode(true);
+  document.getElementById('cfgEntries_' + component).appendChild(clone);
+}
+
+document.querySelectorAll('.config-toggle').forEach(function (chk) {
+  chk.addEventListener('change', function () {
+    const fields = document.getElementById(chk.dataset.target);
+    fields.classList.toggle('d-none', !chk.checked);
+    const entries = document.getElementById('cfgEntries_' + chk.dataset.target.replace('cfgfields_', ''));
+    if (chk.checked && entries.querySelectorAll('.cfg-entry').length === 0) {
+      addConfigEntry(chk.dataset.target.replace('cfgfields_', ''));
+    }
+  });
+});
+
+document.querySelectorAll('.add-config-btn').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    addConfigEntry(btn.dataset.component);
+  });
+});
+
+document.querySelectorAll('[id^="cfgEntries_"]').forEach(function (container) {
+  container.addEventListener('click', function (e) {
+    if (e.target.classList.contains('remove-config-btn')) {
+      e.target.closest('.cfg-entry').remove();
+    }
+  });
+});
+
+// ---- Submit-time validation (fields live inside offcanvas panels that may be closed,
+// so we validate manually instead of relying on the native "required" attribute) ----
+document.getElementById('requestForm').addEventListener('submit', function (e) {
+  const anyServer = document.querySelectorAll('.server-checkbox:checked').length > 0;
+  if (!anyServer) {
+    e.preventDefault();
+    alert('Select at least one server.');
+    return;
+  }
+
+  const checkedComponents = Array.from(document.querySelectorAll('.component-toggle:checked'));
+  if (checkedComponents.length === 0) {
+    e.preventDefault();
+    alert('Select at least one component.');
+    return;
+  }
+
+  for (const chk of checkedComponents) {
+    const c = chk.dataset.component;
+    const panel = document.getElementById('offcanvas_' + c);
+    const comment = panel.querySelector(`textarea[name="${c}_comment"]`).value.trim();
+    if (!comment) {
+      e.preventDefault();
+      alert(`Please add a comment for ${c} before submitting.`);
+      bootstrap.Offcanvas.getOrCreateInstance(panel).show();
+      return;
+    }
+    const cfg = panel.querySelector(`input[name="${c}_has_config_change"]`);
+    if (cfg && cfg.checked) {
+      const entries = document.getElementById('cfgEntries_' + c).querySelectorAll('.cfg-entry');
+      if (entries.length === 0) {
+        e.preventDefault();
+        alert(`Add at least one configuration change for ${c}, or turn the toggle off.`);
+        bootstrap.Offcanvas.getOrCreateInstance(panel).show();
+        return;
+      }
+      for (const entry of entries) {
+        const fname = entry.querySelector('input').value.trim();
+        const content = entry.querySelector('textarea').value.trim();
+        if (!fname || !content) {
+          e.preventDefault();
+          alert(`Provide both the file name and its full content for every configuration change under ${c}.`);
+          bootstrap.Offcanvas.getOrCreateInstance(panel).show();
+          return;
+        }
+      }
+    }
+  }
+});
+</script>
+{% endblock %}

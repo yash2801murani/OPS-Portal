@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Working Days | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<h3 class="mb-1">Working Days</h3>
+<p class="text-muted mb-4">Next trading date per exchange, excluding Saturdays, Sundays, and recorded holidays. Today: {{ today.strftime('%d %b %Y (%A)') }}.</p>
+
+<div class="row g-3 mb-4">
+  {% for row in summary %}
+  <div class="col-md-4">
+    <div class="card stat-card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="mb-0">{{ row.exchange }}</h5>
+        <span class="badge {{ 'bg-success' if row.today_is_working_day else 'bg-secondary' }}">
+          {{ 'Open today' if row.today_is_working_day else 'Closed today' }}
+        </span>
+      </div>
+      <div class="text-muted small">Next working day</div>
+      <div class="stat-number" style="font-size: 1.3rem;">{{ row.next_working_day.strftime('%d %b %Y') }}</div>
+      <div class="text-muted small">{{ row.next_working_day.strftime('%A') }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if current_user.is_admin %}
+<div class="card p-3 mb-4">
+  <h5 class="mb-3">Add Holiday</h5>
+  <form method="POST" action="{{ url_for('working_day_holiday_add') }}" class="row g-2 align-items-end">
+    <div class="col-auto">
+      <label class="form-label">Exchange</label>
+      <select name="exchange" class="form-select" required>
+        {% for ex in exchanges %}
+        <option value="{{ ex }}">{{ ex }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <label class="form-label">Date</label>
+      <input type="date" name="holiday_date" class="form-control" required>
+    </div>
+    <div class="col-auto" style="min-width: 240px;">
+      <label class="form-label">Description (optional)</label>
+      <input type="text" name="description" class="form-control" placeholder="e.g. Diwali Laxmi Pujan">
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-brand">Add Holiday</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  {% for ex in exchanges %}
+  <div class="col-md-4">
+    <div class="card p-3 h-100">
+      <h6 class="mb-3">{{ ex }} - Upcoming Holidays</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Description</th>
+              {% if current_user.is_admin %}<th></th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for h in upcoming_holidays[ex] %}
+            <tr>
+              <td class="text-nowrap">{{ h.holiday_date.strftime('%d %b %Y') }}</td>
+              <td class="small text-muted">{{ h.description or '-' }}</td>
+              {% if current_user.is_admin %}
+              <td>
+                <form method="POST" action="{{ url_for('working_day_holiday_delete', holiday_id=h.id) }}"
+                      onsubmit="return confirm('Remove this holiday?');">
+                  <button type="submit" class="btn btn-sm btn-outline-danger">&times;</button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% else %}
+            <tr><td colspan="{{ 3 if current_user.is_admin else 2 }}" class="text-center text-muted small">No upcoming holidays recorded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Arya Fin Group | Admin</title>
+<style>
+  :root {
+    --teal: #14b8a6; --teal-dark: #0d9488; --navy: #0f2557;
+    --bg: #f7f9fc; --border: #e3e8f2; --text: #16233f; --text-dim: #7484a3; --red: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); }
+  header {
+    display: flex; align-items: center; gap: 16px; padding: 18px 32px; background: white;
+    border-bottom: 1px solid var(--border);
+  }
+  header img { height: 34px; }
+  header h1 { font-size: 17px; color: var(--navy); margin: 0; }
+  header a { margin-left: auto; color: var(--teal-dark); text-decoration: none; font-size: 13px; font-weight: 600; }
+  main { max-width: 720px; margin: 32px auto; padding: 0 20px; }
+  .card {
+    background: white; border: 1px solid var(--border); border-radius: 14px; padding: 26px;
+    box-shadow: 0 8px 30px rgba(16,35,80,0.06); margin-bottom: 22px;
+  }
+  h2 { font-size: 15px; color: var(--navy); margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 11px; color: var(--text-dim); text-transform: uppercase; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 6px; border-bottom: 1px solid #f0f3f9; }
+  .badge { background: #dcfce7; color: #166534; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 10px; }
+  .row { display: flex; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+  .field { flex: 1; min-width: 160px; }
+  label { display: block; font-size: 11px; color: var(--text-dim); font-weight: 700; text-transform: uppercase; margin-bottom: 6px; }
+  input[type=text], input[type=password] {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; box-sizing: border-box;
+  }
+  input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(20,184,166,0.15); }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-dim); margin-bottom: 14px; }
+  button {
+    background: linear-gradient(135deg, var(--teal), var(--teal-dark)); color: white; border: none;
+    padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  button:hover { filter: brightness(1.06); }
+  button.danger { background: none; color: var(--red); padding: 4px 10px; font-size: 12px; box-shadow: none; }
+  button.danger:hover { text-decoration: underline; filter: none; }
+</style>
+</head>
+<body>
+<header>
+  <img src="/static/arya_logo.png" alt="Arya Fin Group">
+  <h1>Admin &mdash; User Management</h1>
+  <a href="{{ url_for('deploy_console.index') }}">&larr; Back to dashboard</a>
+</header>
+<main>
+  <div class="card">
+    <h2>Existing accounts</h2>
+    <table>
+      <tr><th>Username</th><th>Role</th><th></th></tr>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.username }}</td>
+        <td>{% if u.is_admin %}<span class="badge">Admin</span>{% else %}User{% endif %}</td>
+        <td>
+          {% if u.username != current_user %}
+          <form method="POST" action="{{ url_for('deploy_console.admin_delete_user') }}" style="display:inline;" onsubmit="return confirm('Remove access for {{ u.username }}?');">
+            <input type="hidden" name="user_id" value="{{ u.id }}">
+            <button type="submit" class="danger">Remove</button>
+          </form>
+          {% else %}
+          <span style="color:#b7c2d8; font-size:12px;">(you)</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Create new account</h2>
+    <form method="POST" action="{{ url_for('deploy_console.admin_create_user') }}">
+      <div class="row">
+        <div class="field">
+          <label>Username</label>
+          <input type="text" name="username" required>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" name="password" required>
+        </div>
+      </div>
+      <div class="checkbox-row">
+        <input type="checkbox" name="is_admin" id="is_admin">
+        <label for="is_admin" style="margin:0; text-transform:none; font-weight:400;">Grant admin access (can manage users)</label>
+      </div>
+      <button type="submit">Create Account</button>
+    </form>
+  </div>
+</main>
+</body>
+</html>

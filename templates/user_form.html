@@ -1,0 +1,39 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ 'Edit' if user else 'Add' }} User | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<h3 class="mb-4">{{ 'Edit' if user else 'Add' }} User</h3>
+<div class="card p-4" style="max-width: 480px;">
+  <form method="POST" autocomplete="off">
+    <div class="mb-3">
+      <label class="form-label">Username</label>
+      {% if user %}
+      <input type="text" class="form-control" value="{{ user.username }}" disabled>
+      {% else %}
+      <input type="text" name="username" class="form-control" required autofocus autocomplete="off">
+      {% endif %}
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Role</label>
+      <select name="role" class="form-select">
+        {% for r in roles %}
+        <option value="{{ r }}" {{ 'selected' if user and user.role == r else '' }}>{{ r }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">
+        Password
+        {% if user %}
+        <span class="text-muted small">(leave blank to keep current - setting one forces a password change on next login)</span>
+        {% else %}
+        <span class="text-muted small">(leave blank to use the default '{{ default_password }}' - they'll be asked to change it on first login)</span>
+        {% endif %}
+      </label>
+      <input type="password" name="password" class="form-control" autocomplete="new-password" value="">
+      <div class="form-text">If this shows a saved/suggested password from your browser, clear the field before saving.</div>
+    </div>
+    <button type="submit" class="btn btn-brand">Save</button>
+    <a href="{{ url_for('users') }}" class="btn btn-outline-secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

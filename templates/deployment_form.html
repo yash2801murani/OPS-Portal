@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if deployment else 'Add' }} Deployment | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<h3 class="mb-4">{{ 'Edit' if deployment else 'Add' }} Deployment</h3>
+<div class="card p-4" style="max-width: 640px;">
+  <form method="POST">
+    <div class="mb-3">
+      <label class="form-label">Component</label>
+      <select name="component" class="form-select" required>
+        {% for c in components %}
+        <option value="{{ c }}"
+          {{ 'selected' if (deployment and deployment.component == c) or (not deployment and prefill_component == c) else '' }}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Server (optional)</label>
+      <select name="server_id" class="form-select">
+        <option value="">-- Not linked to a specific server --</option>
+        {% for s in servers %}
+        <option value="{{ s.id }}"
+          {{ 'selected' if (deployment and deployment.server_id == s.id) or (not deployment and prefill_server_id|string == s.id|string) else '' }}>{{ s.name }} ({{ s.ip_address }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Deployment Date &amp; Time</label>
+      <input type="datetime-local" name="deployment_date" class="form-control"
+             value="{{ deployment.deployment_date.strftime('%Y-%m-%dT%H:%M') if deployment else '' }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Branch Name</label>
+      <input type="text" name="branch_name" class="form-control" value="{{ deployment.branch_name if deployment else '' }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Version</label>
+      <input type="text" name="version" class="form-control" value="{{ deployment.version if deployment else '' }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Last Commit Username</label>
+      <input type="text" name="last_commit_username" class="form-control" value="{{ deployment.last_commit_username if deployment else '' }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Notes</label>
+      <textarea name="notes" class="form-control" rows="2">{{ deployment.notes if deployment else '' }}</textarea>
+    </div>
+    <button type="submit" class="btn btn-brand">Save</button>
+    <a href="{{ url_for('deployments') }}" class="btn btn-outline-secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

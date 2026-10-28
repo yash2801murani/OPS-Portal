@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Server Live Deployment Status | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<h3 class="mb-1">Server Live Deployment Status</h3>
+<p class="text-muted mb-4">The latest known version/branch of each component on each server, based on Deployment records.</p>
+
+<div class="card p-3">
+  {% include "_server_status_table.html" %}
+</div>
+{% endblock %}

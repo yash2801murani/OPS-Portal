@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Deployments | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h3 class="mb-0">Deployments</h3>
+  {% if current_user.is_admin %}
+  <a href="{{ url_for('deployment_add') }}" class="btn btn-brand">+ Add Deployment</a>
+  {% endif %}
+</div>
+
+<div class="mb-3">
+  <a href="{{ url_for('deployments') }}" class="btn btn-sm {{ 'btn-brand' if not active_filter else 'btn-outline-secondary' }}">All</a>
+  {% for c in components %}
+  <a href="{{ url_for('deployments', component=c) }}" class="btn btn-sm {{ 'btn-brand' if active_filter == c else 'btn-outline-secondary' }}">{{ c }}</a>
+  {% endfor %}
+</div>
+
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Component</th>
+          <th>Server</th>
+          <th>Deployment Date</th>
+          <th>Branch</th>
+          <th>Version</th>
+          <th>Last Commit By</th>
+          <th>Added By</th>
+          {% if current_user.is_admin %}<th>Actions</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in deployments %}
+        <tr>
+          <td><span class="badge bg-primary component-badge">{{ d.component }}</span></td>
+          <td>{{ d.server.name if d.server else '-' }}</td>
+          <td>{{ d.deployment_date.strftime('%d %b %Y, %H:%M') }}</td>
+          <td>{{ d.branch_name }}</td>
+          <td>{{ d.version }}</td>
+          <td>{{ d.last_commit_username }}</td>
+          <td>{{ d.created_by or '-' }}</td>
+          {% if current_user.is_admin %}
+          <td>
+            <a href="{{ url_for('deployment_edit', deployment_id=d.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+            <form action="{{ url_for('deployment_delete', deployment_id=d.id) }}" method="POST" class="d-inline"
+                  onsubmit="return confirm('Delete this deployment record?');">
+              <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted">No deployment records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

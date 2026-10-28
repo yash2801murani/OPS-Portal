@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Traders | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Traders</h3>
+  {% if current_user.role in ('devops', 'admin') %}
+  <a href="{{ url_for('trader_add') }}" class="btn btn-brand">+ Add Trader</a>
+  {% endif %}
+</div>
+
+<form method="GET" action="{{ url_for('traders') }}" class="row g-2 mb-4 align-items-center">
+  <div class="col-auto">
+    <input type="text" name="q" class="form-control" placeholder="Search trader name..." value="{{ search }}" style="min-width: 260px;">
+  </div>
+  <div class="col-auto">
+    <button type="submit" class="btn btn-outline-secondary">Search</button>
+  </div>
+  {% if search %}
+  <div class="col-auto">
+    <a href="{{ url_for('traders') }}" class="btn btn-outline-secondary">Clear</a>
+  </div>
+  {% endif %}
+</form>
+
+<div class="row g-3">
+  {% set ns = namespace(any_shown=false) %}
+  {% for server in servers %}
+  {% if traders_by_server[server] or not search %}
+  {% set ns.any_shown = true %}
+  <div class="col-md-6">
+    <div class="card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="mb-0">{{ server }}</h5>
+        <span class="badge bg-secondary">{{ traders_by_server[server]|length }} trader(s)</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Trader</th>
+              <th>Notes</th>
+              <th>Updated By</th>
+              <th>Updated</th>
+              {% if current_user.role in ('devops', 'admin') %}<th></th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in traders_by_server[server] %}
+            <tr>
+              <td class="fw-semibold">{{ t.name }}</td>
+              <td class="small text-muted">{{ t.notes or '-' }}</td>
+              <td>{{ t.updated_by or '-' }}</td>
+              <td class="small">{{ t.updated_at.strftime('%d %b %Y, %H:%M') if t.updated_at else '-' }}</td>
+              {% if current_user.role in ('devops', 'admin') %}
+              <td class="text-nowrap">
+                <a href="{{ url_for('trader_edit', trader_id=t.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                <form action="{{ url_for('trader_delete', trader_id=t.id) }}" method="POST" class="d-inline"
+                      onsubmit="return confirm('Remove trader {{ t.name }}?');">
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted">No traders on this server yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+  {% endfor %}
+  {% if search and not ns.any_shown %}
+  <div class="col-12">
+    <div class="card p-4 text-center text-muted">No traders match "{{ search }}" on any server.</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

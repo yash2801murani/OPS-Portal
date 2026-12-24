@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ version.file_name }} v{{ version.version_number }} | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h3 class="mb-1">{{ version.file_name }} <span class="badge bg-primary">v{{ version.version_number }}</span></h3>
+    <div class="text-muted small">{{ version.server_name }} / {{ version.component }}</div>
+  </div>
+  <a href="{{ url_for('config_versions') }}" class="btn btn-outline-secondary btn-sm">&larr; Back to Config File Versions</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="mb-0">Content</h6>
+        <div class="text-muted small">
+          Uploaded by {{ version.uploaded_by or "-" }}
+          {% if version.uploaded_at %}on {{ (version.uploaded_at | ist).strftime('%d %b %Y, %H:%M') }} IST{% endif %}
+          - {{ version.content_size }} bytes
+        </div>
+      </div>
+      <pre class="bg-light p-3 rounded" style="max-height: 70vh; overflow:auto; white-space: pre-wrap; word-break: break-word;">{{ version.content }}</pre>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card p-3">
+      <h6 class="mb-3">Version History - {{ version.server_name }} / {{ version.component }}</h6>
+      <div class="list-group list-group-flush">
+        {% for h in history %}
+        <a href="{{ url_for('config_version_view', version_id=h.id) }}"
+           class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0 {{ 'active' if h.id == version.id }}">
+          <span>
+            <span class="badge {{ 'bg-light text-dark' if h.id == version.id else 'bg-primary' }}">v{{ h.version_number }}</span>
+            {{ h.file_name }}
+          </span>
+          <small>{{ (h.uploaded_at | ist).strftime('%d %b %Y') if h.uploaded_at else "-" }}</small>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

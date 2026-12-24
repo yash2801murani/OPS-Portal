@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Cleanup Preview | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <a href="{{ url_for('nas_storage', view='servers', server=server_key) }}" class="small">&larr; Back to {{ server_label }}</a>
+</div>
+
+<h3 class="mb-1">Cleanup Preview</h3>
+<p class="text-muted mb-4">
+  {{ server_label }} &middot; {{ folder.label }}<br>
+  Nothing has been deleted yet. Only files marked <strong class="text-success">NAS-verified</strong> below can be
+  deleted, and they'll be re-checked against NAS one more time at the moment you confirm.
+</p>
+
+{% set all_found = [] %}
+{% for d in dates %}{% for f in by_date[d].found %}{% set _ = all_found.append(f) %}{% endfor %}{% endfor %}
+
+{% if not all_found %}
+<div class="alert alert-warning">
+  None of the files for the selected date(s) have a confirmed copy on NAS yet - nothing is safe to delete.
+</div>
+{% endif %}
+
+{% for d in dates %}
+{% set found = by_date[d].found %}
+{% set missing = by_date[d].missing %}
+<div class="card p-3 mb-3">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h5 class="mb-0">{{ d }}</h5>
+    <div class="small">
+      <span class="text-success fw-semibold">{{ found | length }} NAS-verified</span>
+      {% if missing %}<span class="text-muted ms-3">{{ missing | length }} not on NAS (will be skipped)</span>{% endif %}
+    </div>
+  </div>
+  {% if not found and not missing %}
+  <div class="text-muted small">No files matched this date in {{ folder.label }}.</div>
+  {% endif %}
+  {% if missing %}
+  <details class="mb-2">
+    <summary class="text-muted small" style="cursor: pointer;">Show {{ missing | length }} file(s) not found on NAS (skipped)</summary>
+    <ul class="small text-muted mt-2 mb-0">
+      {% for f in missing[:50] %}
+      <li><code>{{ f.rel_path }}</code> ({{ f.size_bytes | filesize }})</li>
+      {% endfor %}
+      {% if missing | length > 50 %}<li>...and {{ missing | length - 50 }} more.</li>{% endif %}
+    </ul>
+  </details>
+  {% endif %}
+  {% if found %}
+  <div class="small text-muted">{{ found | length }} file(s) ready to delete, {{ found | sum(attribute='size_bytes') | filesize }} total.</div>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% if all_found %}
+<form method="POST" action="{{ url_for('server_log_cleanup_confirm', server_key=server_key, folder_key=folder.key) }}"
+      onsubmit="return confirm('Permanently delete {{ all_found | length }} file(s) from {{ server_label }}? This cannot be undone.');">
+  {% for f in all_found %}
+  <input type="hidden" name="files" value="{{ f.date }}|{{ f.abs_path }}|{{ f.size_bytes }}">
+  {% endfor %}
+  <button type="submit" class="btn btn-danger">
+    Delete {{ all_found | length }} NAS-verified file(s) ({{ all_found | sum(attribute='size_bytes') | filesize }})
+  </button>
+</form>
+{% endif %}
+{% endblock %}

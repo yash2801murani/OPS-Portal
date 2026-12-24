@@ -14,15 +14,27 @@
           <th>Username</th>
           <th>Role</th>
           <th>Created</th>
+          <th>Last Login</th>
           <th>Actions</th>
         </tr>
       </thead>
       <tbody>
         {% for u in users %}
         <tr>
-          <td>{{ u.username }} {% if u.id == current_user.id %}<span class="badge bg-info">you</span>{% endif %}</td>
+          <td>
+            {{ u.username }} {% if u.id == current_user.id %}<span class="badge bg-info">you</span>{% endif %}
+            {% if loop.first and u.last_login_at %}<span class="badge bg-success">last logged in</span>{% endif %}
+          </td>
           <td><span class="badge {{ 'bg-warning text-dark' if u.is_admin else ('bg-info text-dark' if u.is_devops else ('bg-success' if u.is_dev else 'bg-secondary')) }}">{{ u.role }}</span></td>
           <td>{{ u.created_at.strftime('%d %b %Y') if u.created_at else '-' }}</td>
+          <td>
+            {% if u.last_login_at %}
+            {{ (u.last_login_at | ist).strftime('%d %b %Y, %H:%M') }} IST
+            {% if u.last_login_ip %}<div class="text-muted small">{{ u.last_login_ip }}</div>{% endif %}
+            {% else %}
+            <span class="text-muted">Never</span>
+            {% endif %}
+          </td>
           <td>
             <a href="{{ url_for('user_edit', user_id=u.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
             {% if u.id != current_user.id %}
@@ -34,7 +46,7 @@
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="4" class="text-center text-muted">No users found.</td></tr>
+        <tr><td colspan="5" class="text-center text-muted">No users found.</td></tr>
         {% endfor %}
       </tbody>
     </table>

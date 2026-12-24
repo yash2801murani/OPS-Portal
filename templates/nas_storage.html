@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% block title %}Data Retention & Cleanup | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-1 flex-wrap gap-2">
+  <div>
+    <h3 class="mb-1">Data Retention &amp; Cleanup</h3>
+    <p class="text-muted mb-0">
+      How full NAS2 is and what's old enough to clean up there, or how much log data is sitting locally on a
+      trading server. Read-only - nothing is ever deleted from here.
+    </p>
+  </div>
+  {% if view == 'nas' %}
+  <form method="POST" action="{{ url_for('nas_storage_check_now') }}">
+    <button type="submit" class="btn btn-brand btn-sm" {{ 'disabled' if running }}>
+      {{ 'Checking...' if running else 'Check Now' }}
+    </button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="btn-group mb-3" role="group">
+  <a href="{{ url_for('nas_storage', view='nas') }}"
+     class="btn btn-sm {{ 'btn-brand' if view == 'nas' else 'btn-outline-secondary' }}">NAS</a>
+  <a href="{{ url_for('nas_storage', view='scripts') }}"
+     class="btn btn-sm {{ 'btn-brand' if view == 'scripts' else 'btn-outline-secondary' }}">Script Status</a>
+</div>
+
+{% if view == 'scripts' %}
+<div class="card p-3 mb-3">
+  <form method="GET" action="{{ url_for('nas_storage') }}" class="d-flex align-items-center gap-2 flex-wrap">
+    <input type="hidden" name="view" value="scripts">
+    <label class="fw-semibold mb-0">Server:</label>
+    <select name="server" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+      {% for key, target in server_targets.items() %}
+      <option value="{{ key }}" {{ 'selected' if key == server_key }}>{{ target.label }}</option>
+      {% endfor %}
+    </select>
+    <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Go</button></noscript>
+  </form>
+</div>
+
+{% if server_error %}
+<div class="alert alert-danger">Couldn't check {{ server_target.label if server_target else server_key }}: {{ server_error }}</div>
+{% endif %}
+
+{% if not server_target %}
+<div class="card p-4 text-center text-muted">No servers configured yet.</div>
+{% else %}
+<div class="card p-3">
+  <h5 class="mb-1">{{ server_target.label }} &ndash; daily transfer script status</h5>
+  <div class="text-muted small mb-3">
+    Whether <code>daily_logs_nas_transfer.sh</code> ran each day and what it reported about itself - read straight
+    from that day's cron log, nothing inferred from file timestamps.
+  </div>
+  <table class="table table-sm align-middle mb-0">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Market Data</th>
+        <th>OMS</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in script_days %}
+      {% set day_rows = script_status_by_day.get(d, {}) %}
+      <tr>
+        <td>{{ d }}</td>
+        {% for script_key in ['mkt', 'oms'] %}
+        {% set r = day_rows.get(script_key) %}
+        <td>
+          {% if not r or r.status == 'not_run' %}
+          <span class="badge bg-secondary" title="{{ r.detail if r else 'No data checked yet' }}">Not run</span>
+          {% elif r.status == 'success' %}
+          <span class="badge bg-success" title="{{ r.detail }}">Success</span>
+          {% elif r.status == 'recovered' %}
+          <span class="badge bg-warning text-dark" title="{{ r.detail }}">Recovered</span>
+          {% elif r.status == 'failed' %}
+          <span class="badge bg-danger" title="{{ r.detail }}">Failed</span>
+          {% else %}
+          <span class="badge bg-danger" title="{{ r.detail }}">Error</span>
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="text-muted small mt-3">
+    <span class="badge bg-success">Success</span> ran cleanly &middot;
+    <span class="badge bg-warning text-dark">Recovered</span> had a hiccup but the retry step fixed it same day &middot;
+    <span class="badge bg-danger">Failed</span> something is still stuck even after retry &middot;
+    <span class="badge bg-secondary">Not run</span> no cron log entry that day
+  </div>
+</div>
+{% endif %}
+{% endif %}
+
+{% if view == 'nas' %}
+
+{% if running %}
+<div class="alert alert-info mt-3">
+  Refreshing in the background (this NAS is huge, so it can take several minutes) - refresh the page in a bit.
+</div>
+{% endif %}
+{% if error %}
+<div class="alert alert-danger mt-3">Last check failed: {{ error }}</div>
+{% endif %}
+
+{% if not storage %}
+<div class="card p-4 text-center text-muted mt-3">
+  No usage data yet - click <strong>Check Now</strong> above to run the first check.
+</div>
+{% else %}
+
+<div class="card p-3 mt-3 mb-3">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <h5 class="mb-0">
+      {{ storage.pct_used }}% full
+      <span class="badge
+        {{ 'bg-success' if alert_level == 'ok' }}
+        {{ 'bg-warning text-dark' if alert_level == 'warning' }}
+        {{ 'bg-orange text-dark' if alert_level == 'critical' }}
+        {{ 'bg-danger' if alert_level == 'escalate' }}
+        ms-2">
+        {{ 'OK' if alert_level == 'ok' }}
+        {{ 'Early Warning' if alert_level == 'warning' }}
+        {{ 'Critical' if alert_level == 'critical' }}
+        {{ 'ESCALATE' if alert_level == 'escalate' }}
+      </span>
+    </h5>
+    <span class="text-muted small">last checked {{ storage.checked_at.strftime('%d %b, %H:%M') }} UTC</span>
+  </div>
+  <div class="progress mt-3" style="height: 10px;">
+    <div class="progress-bar
+        {{ 'bg-success' if alert_level == 'ok' }}
+        {{ 'bg-warning' if alert_level == 'warning' }}
+        {{ 'bg-orange' if alert_level == 'critical' }}
+        {{ 'bg-danger' if alert_level == 'escalate' }}"
+        role="progressbar" style="width: {{ storage.pct_used }}%;"></div>
+  </div>
+  <div class="text-muted small mt-2">
+    {{ storage.used_bytes | filesize }} used of {{ storage.total_bytes | filesize }}
+    &middot; {{ storage.free_bytes | filesize }} free
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  {% for folder in storage_folders %}
+  {% set sum = category_summary.get(folder, {}) %}
+  <div class="col-md-6">
+    <div class="card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <strong><code>{{ folder }}</code></strong>
+        <span>{{ storage.folder_bytes(folder) | filesize }}</span>
+      </div>
+      <div class="text-muted small mt-2">
+        Data present:
+        {% if sum.oldest and sum.newest %}{{ sum.oldest }} &rarr; {{ sum.newest }}{% else %}-{% endif %}
+      </div>
+      <div class="small mt-1">
+        {% if sum.retention_days %}
+          {% if sum.candidate_files %}
+          <span class="text-loss fw-semibold">{{ sum.candidate_files }} files ({{ sum.candidate_bytes | filesize }})</span>
+          past the {{ (sum.retention_days / 30) | round(1) }}-month retention window
+          {% else %}
+          <span class="text-muted">Nothing past retention yet.</span>
+          {% endif %}
+        {% else %}
+        <span class="text-muted">Not checked yet.</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<details class="card p-3">
+  <summary class="fw-semibold" style="cursor: pointer;">Show full breakdown (per-server / per-feed / per-exchange)</summary>
+
+  {% for folder in storage_folders %}
+  {% set presence_items = presence_by_category.get(folder, []) %}
+  {% set candidate_items = candidates_by_category.get(folder, []) %}
+  <div class="mt-3">
+    <strong><code>{{ folder }}</code></strong>
+
+    <div class="mt-2">
+      <div class="text-muted small fw-semibold">Data Present (oldest &rarr; newest)</div>
+      {% if not presence_items %}
+      <div class="text-muted small">No date-folder data found for this category.</div>
+      {% else %}
+      <table class="table table-sm align-middle mb-0 mt-1">
+        <tbody>
+          {% for p in presence_items %}
+          <tr>
+            <td>{{ p.subgroup if p.subgroup else '(whole folder)' }}</td>
+            <td class="text-end">
+              {% if p.oldest_date and p.newest_date %}
+              {{ p.oldest_date }} &rarr; {{ p.newest_date }}
+              {% else %}
+              <span class="text-muted">no dated files recognized</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+
+    <div class="mt-2 mb-3">
+      <div class="text-muted small fw-semibold">Cleanup Candidates</div>
+      {% if not candidate_items %}
+      <div class="text-muted small">Not checked yet.</div>
+      {% else %}
+      <table class="table table-sm align-middle mb-0 mt-1">
+        <thead>
+          <tr>
+            <th>Subgroup</th>
+            <th class="text-end">Files</th>
+            <th class="text-end">Reclaimable</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in candidate_items %}
+          <tr>
+            <td>{{ c.subgroup if c.subgroup else '(whole folder)' }}</td>
+            <td class="text-end">{{ c.file_count }}</td>
+            <td class="text-end">{{ c.total_bytes | filesize }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</details>
+
+{% endif %}
+{% endif %}
+{% endblock %}

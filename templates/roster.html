@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Roster | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<h3 class="mb-1">Support Roster</h3>
+<p class="text-muted mb-4">
+  Weekly devops support schedule, Monday to Saturday. Anyone can update this - keep it current
+  when coverage changes.
+</p>
+
+<div class="row g-3">
+  {% for week in weeks %}
+  <div class="col-md-6 col-xl-3">
+    <div class="card p-3 h-100 {{ 'border-primary' if week.is_current }}">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="mb-0">
+          {{ week.week_start.strftime('%d %b') }} - {{ week.week_end.strftime('%d %b') }}
+        </h6>
+        {% if week.is_current %}<span class="badge bg-primary">This week</span>{% endif %}
+      </div>
+      <form method="POST" action="{{ url_for('roster_update') }}">
+        <input type="hidden" name="week_start" value="{{ week.week_start.isoformat() }}">
+        <div class="mb-2">
+          <label class="form-label small text-muted mb-1">Morning Support</label>
+          <input type="text" name="morning_support" class="form-control form-control-sm"
+                 value="{{ week.entry.morning_support if week.entry else '' }}" placeholder="Name">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small text-muted mb-1">Afternoon Support</label>
+          <input type="text" name="afternoon_support" class="form-control form-control-sm"
+                 value="{{ week.entry.afternoon_support if week.entry else '' }}" placeholder="Name">
+        </div>
+        {% if week.entry and week.entry.updated_by %}
+        <div class="text-muted" style="font-size: 0.75rem;">
+          Last updated by {{ week.entry.updated_by }}
+          {% if week.entry.updated_at %}on {{ (week.entry.updated_at | ist).strftime('%d %b, %H:%M') }} IST{% endif %}
+        </div>
+        {% endif %}
+        <button type="submit" class="btn btn-brand btn-sm w-100 mt-2">Save</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

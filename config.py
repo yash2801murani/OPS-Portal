@@ -31,3 +31,8 @@ class Config:
     # the production server (172.16.4.16) sets SHOW_DEV_BANNER=false.
     SHOW_DEV_BANNER = os.environ.get("SHOW_DEV_BANNER", "true").strip().lower() != "false"
     PRODUCTION_URL = os.environ.get("PRODUCTION_URL", "http://172.16.4.16:5000")
+
+    # Where the daily NIC (rx/tx drop) reports are generated on the production
+    # server. Doesn't exist on local/dev copies of the app - the NIC Daily
+    # page just shows an empty list in that case.
+    NIC_DROPS_DIR = os.environ.get("NIC_DROPS_DIR", "/var/reports/nic_drops_daily")

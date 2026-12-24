@@ -541,3 +541,42 @@ body.dev-banner-active .login-wrapper {
   border-radius: 2px;
   vertical-align: middle;
 }
+
+/* NAS2 Storage "critical" alert level (between warning-yellow and escalate-red) - not a stock Bootstrap color. */
+.bg-orange { background-color: #fd7e14 !important; }
+
+/* Server storage "dates present" heat calendar - red = data still sitting
+   locally for that date, green = already cleaned up. */
+.cal-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.cal-dot.cal-red { background-color: #dc3545; }
+.cal-dot.cal-green { background-color: #198754; }
+.cal-month { min-width: 180px; }
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 24px);
+  gap: 2px;
+}
+.cal-cell {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  border-radius: 3px;
+  color: var(--text-muted);
+}
+.cal-cell.cal-head {
+  font-weight: 600;
+  color: var(--text-muted);
+  height: 18px;
+}
+.cal-cell.cal-red { background-color: #dc3545; color: #fff; }
+.cal-cell.cal-green { background-color: #198754; color: #fff; }

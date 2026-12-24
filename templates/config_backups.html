@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Config Backups | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-1 flex-wrap gap-2">
+  <div>
+    <h3 class="mb-1">Daily Config Backups</h3>
+    <p class="text-muted mb-0">
+      Checks whether each server's 15:45 <code>config_backups_nas.sh</code> cron landed, under
+      <code>{{ nas_base_path }}/&lt;date&gt;/&lt;server&gt;/</code>, every file that was present on
+      that server's last successful backup. Any file missing compared to that last-good day - not just
+      <code>Configuration.json</code> - flags the day as Partial, and hovering a dot lists exactly what's
+      gone. NAS only keeps ~2 days of these folders before the script's own cleanup deletes them, so
+      history only exists from the day this check first saw it.
+    </p>
+  </div>
+  <form method="POST" action="{{ url_for('config_backups_check_now') }}">
+    <button type="submit" class="btn btn-brand btn-sm">Check Now</button>
+  </form>
+</div>
+
+<div class="d-flex gap-3 flex-wrap small text-muted mb-3">
+  <span><span class="log-dot log-ok"></span> Success (every file from the last successful day is present)</span>
+  <span><span class="log-dot log-partial"></span> Partial (backed up, but one or more files missing vs last success)</span>
+  <span><span class="log-dot log-missing"></span> Missing / not backed up</span>
+  <span><span class="log-dot log-running"></span> Today (still running)</span>
+  <span><span class="log-dot log-unknown"></span> Not checked yet</span>
+</div>
+
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 log-transfer-table">
+      <thead>
+        <tr>
+          <th class="text-nowrap">Server</th>
+          {% for d in calendar_dates %}
+          <th class="text-center text-nowrap {{ 'table-active' if d == today }}">
+            {{ d.strftime('%d %b') }}<br><span class="text-muted" style="font-weight:400;">{{ d.strftime('%a') }}</span>
+          </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for server in servers_data %}
+        <tr>
+          <td class="fw-semibold text-nowrap">{{ server.display_name }}</td>
+          {% for day in server.days %}
+          <td class="text-center">
+            <span class="log-dot log-{{ day.status }}"
+                  {% if day.status == 'not_tracked' %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - Not tracked (before this check existed / NAS had already rotated it out)"
+                  {% elif day.status == 'running' %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - Today, still running{% if day.row %} ({{ day.row.total_files }} file(s) so far - {{ day.row.detail_text }}){% endif %} - expected by 15:45"
+                  {% elif day.row %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - {{ day.row.total_files }} file(s) total - {{ day.row.detail_text }}"
+                  {% elif day.status == 'future' %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - Upcoming"
+                  {% else %}
+                  title="{{ day.date.strftime('%d %b %Y') }} - Not checked yet"
+                  {% endif %}
+            ></span>
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

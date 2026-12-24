@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit" if server_name else "Add" }} Server | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<h3 class="mb-3">{{ "Edit " ~ server_name if server_name else "Add Server" }}</h3>
+
+<div class="card p-3" style="max-width: 760px;">
+  <form method="POST">
+    {% if not server_name %}
+    <div class="mb-3">
+      <label class="form-label">Server Name</label>
+      <input type="text" name="server_name" class="form-control" placeholder="e.g. SENSEX 6" required>
+    </div>
+    {% endif %}
+
+    <p class="text-muted small">
+      Fill in whichever components apply. Leave a component's IP address blank to skip it
+      {% if server_name %}(clearing an existing component's IP address removes it){% endif %}.
+    </p>
+
+    {% for role in roles %}
+    {% set entry = entries_by_role.get(role) %}
+    <div class="border rounded p-3 mb-3">
+      <h6>{{ role }}</h6>
+      <div class="row g-2">
+        <div class="col-md-4">
+          <label class="form-label small">IP Address</label>
+          <input type="text" name="ip_{{ role }}" class="form-control" value="{{ entry.ip_address if entry else '' }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">Hostname</label>
+          <input type="text" name="hostname_{{ role }}" class="form-control" value="{{ entry.hostname if entry else '' }}">
+        </div>
+        <div class="col-md-5">
+          <label class="form-label small">Install Path</label>
+          <input type="text" name="path_{{ role }}" class="form-control" value="{{ entry.install_path if entry else '' }}">
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+
+    <button type="submit" class="btn btn-brand">Save</button>
+    <a href="{{ url_for('server_config_mapping') }}" class="btn btn-outline-secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

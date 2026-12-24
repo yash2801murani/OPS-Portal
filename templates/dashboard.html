@@ -26,6 +26,63 @@
   {% endfor %}
 </div>
 
+<div class="card p-3 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h5 class="mb-0">This Week's Support Roster</h5>
+    <a href="{{ url_for('roster') }}" class="small">View / update roster &rarr;</a>
+  </div>
+  <div class="text-muted small mb-2">
+    {{ current_week_start.strftime('%d %b') }} - {{ current_week_end.strftime('%d %b') }}
+  </div>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="small text-muted">Morning Support</div>
+      <div class="fw-semibold">{{ roster_entry.morning_support if roster_entry and roster_entry.morning_support else "Not assigned" }}</div>
+    </div>
+    <div class="col-md-6">
+      <div class="small text-muted">Afternoon Support</div>
+      <div class="fw-semibold">{{ roster_entry.afternoon_support if roster_entry and roster_entry.afternoon_support else "Not assigned" }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card p-3 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h5 class="mb-0">Last Portal Logins</h5>
+    {% if current_user.is_admin %}
+    <a href="{{ url_for('users') }}" class="small">View all users &rarr;</a>
+    {% endif %}
+  </div>
+  {% if not last_logins %}
+  <div class="text-muted small">No login activity recorded yet.</div>
+  {% else %}
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Last Login</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in last_logins %}
+        <tr>
+          <td>{{ u.username }} {% if loop.first and u.last_login_at %}<span class="badge bg-success">most recent</span>{% endif %}</td>
+          <td>
+            {% if u.last_login_at %}
+            {{ (u.last_login_at | ist).strftime('%d %b %Y, %H:%M') }} IST
+            {% else %}
+            <span class="text-muted">Never</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
 <div class="card p-3">
   <h5 class="mb-3">Server Live Deployment Status</h5>
   {% include "_server_status_table.html" %}

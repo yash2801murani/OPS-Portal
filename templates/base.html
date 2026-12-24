@@ -52,7 +52,7 @@
           </div>
         </div>
 
-        {% set inventory_active = request.endpoint in ('inventory', 'traders') %}
+        {% set inventory_active = request.endpoint in ('inventory', 'traders', 'server_config_mapping', 'config_versions', 'config_version_view') %}
         <div class="sidebar-group">
           <button class="sidebar-link sidebar-group-toggle {{ 'active' if inventory_active }}" type="button"
                   data-bs-toggle="collapse" data-bs-target="#sbInventory" aria-expanded="{{ 'true' if inventory_active else 'false' }}">
@@ -62,6 +62,8 @@
           <div class="collapse {{ 'show' if inventory_active }}" id="sbInventory">
             <a class="sidebar-sublink" href="{{ url_for('inventory') }}"><i class="bi bi-server"></i> Server Inventory</a>
             <a class="sidebar-sublink" href="{{ url_for('traders') }}"><i class="bi bi-person-badge"></i> Traders</a>
+            <a class="sidebar-sublink" href="{{ url_for('server_config_mapping') }}"><i class="bi bi-diagram-3"></i> Server Config & Mapping</a>
+            <a class="sidebar-sublink" href="{{ url_for('config_versions') }}"><i class="bi bi-file-earmark-diff"></i> Config File Versions</a>
           </div>
         </div>
 
@@ -69,7 +71,11 @@
           <i class="bi bi-calendar2-week"></i><span class="sidebar-label">Working Days</span>
         </a>
 
-        {% set dataops_active = request.endpoint in ('logs_transfer', 'mkt_stats_transfer', 'capture_data', 'alerts') %}
+        <a class="sidebar-link {{ 'active' if request.endpoint == 'roster' }}" href="{{ url_for('roster') }}">
+          <i class="bi bi-calendar-week"></i><span class="sidebar-label">Roster</span>
+        </a>
+
+        {% set dataops_active = request.endpoint in ('logs_transfer', 'mkt_stats_transfer', 'capture_data', 'config_backups', 'alerts', 'nic_daily', 'nas_storage') %}
         <div class="sidebar-group">
           <button class="sidebar-link sidebar-group-toggle {{ 'active' if dataops_active }}" type="button"
                   data-bs-toggle="collapse" data-bs-target="#sbDataOps" aria-expanded="{{ 'true' if dataops_active else 'false' }}">
@@ -81,6 +87,9 @@
             <a class="sidebar-sublink" href="{{ url_for('logs_transfer') }}"><i class="bi bi-file-earmark-arrow-up"></i> Logs Transfer</a>
             <a class="sidebar-sublink" href="{{ url_for('mkt_stats_transfer') }}"><i class="bi bi-graph-up-arrow"></i> Market Stats Data</a>
             <a class="sidebar-sublink" href="{{ url_for('capture_data') }}"><i class="bi bi-camera-video"></i> Capture Data</a>
+            <a class="sidebar-sublink" href="{{ url_for('config_backups') }}"><i class="bi bi-shield-check"></i> Config Backups</a>
+            <a class="sidebar-sublink" href="{{ url_for('nic_daily') }}"><i class="bi bi-ethernet"></i> NIC Daily</a>
+            <a class="sidebar-sublink" href="{{ url_for('nas_storage') }}"><i class="bi bi-hdd-stack"></i> Data Retention &amp; Cleanup</a>
             <a class="sidebar-sublink d-flex justify-content-between align-items-center" href="{{ url_for('alerts') }}">
               <span><i class="bi bi-exclamation-triangle"></i> Alerts</span>
               {% if alerts_count %}<span class="badge bg-danger">{{ alerts_count }}</span>{% endif %}

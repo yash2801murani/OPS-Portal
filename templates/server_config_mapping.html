@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Server Config & Mapping | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Server Config & Mapping</h3>
+  {% if current_user.role in ('devops', 'admin') %}
+  <a href="{{ url_for('server_config_add') }}" class="btn btn-brand">+ Add Server</a>
+  {% endif %}
+</div>
+<p class="text-muted">
+  IP and install-path reference for each production trading server's TraderUI, Gateway, AdminUI
+  and Backend components. Static reference data, kept here for lookup - not a live health check.
+</p>
+
+{% for server in servers %}
+<div class="card p-3 mb-3">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">{{ server.name }}</h5>
+    {% if current_user.role in ('devops', 'admin') %}
+    <a href="{{ url_for('server_config_edit', server_name=server.name) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+    {% endif %}
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th style="width: 140px;">Component</th>
+          <th style="width: 160px;">IP Address</th>
+          <th style="width: 140px;">Hostname</th>
+          <th>Install Path</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in server.components %}
+        <tr>
+          <td class="fw-semibold">{{ c.role }}</td>
+          <td><code>{{ c.ip_address }}</code></td>
+          <td>{{ c.hostname or "-" }}</td>
+          <td>{{ c.install_path or "-" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<p class="text-muted">No servers added yet.</p>
+{% endfor %}
+{% endblock %}

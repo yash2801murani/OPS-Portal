@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Config File Versions | Arya FinGroup-Ops Portal{% endblock %}
+{% block content %}
+<h3 class="mb-1">Config File Versions</h3>
+<p class="text-muted mb-4">
+  Upload a config file (e.g. <code>Configuration.json</code>) for a server/component to track what's
+  currently deployed there. File names are matched case-insensitively, and every upload of the same
+  file name - across every server - shares one version sequence, so you can tell at a glance which
+  server is ahead or behind. Nothing is overwritten; every version stays viewable.
+</p>
+
+{% if current_user.role != 'viewer' %}
+<div class="card p-3 mb-4">
+  <h6 class="mb-3">Upload New Version</h6>
+  <form method="POST" action="{{ url_for('config_versions_upload') }}" enctype="multipart/form-data" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small">Server Name</label>
+      <input type="text" name="server_name" class="form-control" list="serverNameSuggestions" placeholder="e.g. MCX-1" required>
+      <datalist id="serverNameSuggestions">
+        {% for s in server_name_suggestions %}
+        <option value="{{ s }}">
+        {% endfor %}
+      </datalist>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small">Component</label>
+      <select name="component" class="form-select" required>
+        <option value="" disabled selected>Choose...</option>
+        {% for r in server_config_roles %}
+        <option value="{{ r }}">{{ r }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small">File</label>
+      <input type="file" name="file" class="form-control" required>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-brand w-100">Upload</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<div class="card p-3">
+  <h6 class="mb-3">Current Versions</h6>
+  {% if not current_entries %}
+  <div class="text-muted small">No config files uploaded yet.</div>
+  {% else %}
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Server</th>
+          <th>Component</th>
+          <th>File Name</th>
+          <th>Current Version</th>
+          <th>Uploaded By</th>
+          <th>Uploaded At</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in current_entries %}
+        <tr>
+          <td class="fw-semibold">{{ e.server_name }}</td>
+          <td>{{ e.component }}</td>
+          <td><code>{{ e.file_name }}</code></td>
+          <td><span class="badge bg-primary">v{{ e.version_number }}</span></td>
+          <td>{{ e.uploaded_by or "-" }}</td>
+          <td>{{ (e.uploaded_at | ist).strftime('%d %b %Y, %H:%M') if e.uploaded_at else "-" }} IST</td>
+          <td><a href="{{ url_for('config_version_view', version_id=e.id) }}" class="btn btn-sm btn-outline-secondary">View / History</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
